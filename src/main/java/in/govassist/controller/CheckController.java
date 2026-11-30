@@ -7,22 +7,24 @@ import in.govassist.view.CheckView;
 import in.govassist.view.Dialogs;
 import java.util.List;
 import java.util.Map;
-import javafx.collections.ObservableList;
 
 public final class CheckController {
     private final CheckView view;
     private final EligibilityService eligibility;
     private final ProfileService profiles;
+    private final AppState state;
 
-    public CheckController(CheckView view, EligibilityService eligibility, ProfileService profiles,
-                           ObservableList<Profile> people) {
+    public CheckController(CheckView view, EligibilityService eligibility, ProfileService profiles, AppState state) {
         this.view = view;
         this.eligibility = eligibility;
         this.profiles = profiles;
-        view.person().setItems(people);
-        view.person().valueProperty().addListener((o, a, p) -> Dialogs.guard(() -> {
+        this.state = state;
+        view.person().setItems(state.people);
+        view.person().valueProperty().bindBidirectional(state.person);
+        state.person.addListener((o, a, p) -> Dialogs.guard(() -> {
             view.setAnswers(p == null ? Map.of() : profiles.answers(p.id()));
-            view.showResults(List.of());
+            if (p == null) view.showResults(List.of());
+            else check();
         }));
         view.checkButton().setOnAction(e -> Dialogs.guard(this::check));
         view.saveButton().setOnAction(e -> Dialogs.guard(this::save));
@@ -38,9 +40,10 @@ public final class CheckController {
     }
 
     private void save() {
-        Profile person = view.person().getValue();
-        if (person == null) throw new IllegalArgumentException("Choose a person first (or add one on the Family tab).");
+        Profile person = state.person.get();
+        if (person == null) throw new IllegalArgumentException("Choose a person first (or add one on the Family page).");
         profiles.saveAnswers(person.id(), view.answers());
+        state.answersSaved.set(state.answersSaved.get() + 1);
         check();
     }
 }

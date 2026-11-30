@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import in.govassist.dao.ConnectionFactory;
 import in.govassist.dao.Db;
 import in.govassist.dao.JdbcProfileDao;
+import in.govassist.dao.JdbcUserDao;
 import in.govassist.dao.JsonSchemeDao;
 import in.govassist.model.AttributeSpec;
 import in.govassist.model.Profile;
@@ -20,20 +21,25 @@ import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-/** JDBC exercised against H2 in MySQL mode; the app itself runs on MySQL. */
+/** JDBC exercised against H2 in PostgreSQL mode; the app itself runs on Supabase Postgres. */
 class ProfileServiceTest {
     private ProfileService service;
+    private ProfileService otherUser;
     private EligibilityService eligibility;
     private JdbcProfileDao dao;
 
     @BeforeEach void setUp() {
-        String url = "jdbc:h2:mem:" + UUID.randomUUID() + ";MODE=MySQL;DB_CLOSE_DELAY=-1";
+        String url = "jdbc:h2:mem:" + UUID.randomUUID() + ";MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1";
         ConnectionFactory cf = () -> DriverManager.getConnection(url);
         Db.initSchema(cf);
         Db.initSchema(cf);   // idempotent: every statement is IF NOT EXISTS
         dao = new JdbcProfileDao(cf);
         JsonSchemeDao schemes = new JsonSchemeDao();
-        service = new ProfileService(dao, schemes);
+        JdbcUserDao users = new JdbcUserDao(cf);
+        long asha = users.create("Asha", "asha@example.com", "x").orElseThrow().id();
+        long ravi = users.create("Ravi", "ravi@example.com", "x").orElseThrow().id();
+        service = new ProfileService(dao, schemes, asha);
+        otherUser = new ProfileService(dao, schemes, ravi);
         eligibility = new EligibilityService(schemes);
     }
 
@@ -89,7 +95,19 @@ class ProfileServiceTest {
 
         service.delete(head.id());
         assertTrue(service.list().isEmpty());
-        assertTrue(service.answers(wife.id()).isEmpty());
+        assertThrows(IllegalArgumentException.class, () -> service.answers(wife.id()));   // cascaded away
+    }
+
+    @Test void oneAccountCannotSeeOrTouchAnotherAccountsPeople() {
+        Profile mine = service.create("Ramesh");
+        service.saveAnswers(mine.id(), Map.of("age", 40.0));
+        assertTrue(otherUser.list().isEmpty());
+        assertThrows(IllegalArgumentException.class, () -> otherUser.answers(mine.id()));
+        assertThrows(IllegalArgumentException.class, () -> otherUser.saveAnswers(mine.id(), Map.of("age", 20.0)));
+        assertThrows(IllegalArgumentException.class, () -> otherUser.addFamilyMember(mine.id(), "Gita", "child"));
+        otherUser.delete(mine.id());
+        assertEquals(List.of(mine), service.list());
+        assertEquals(Map.of("age", 40.0), service.answers(mine.id()));
     }
 
     @Test void aSavedProfileGetsTheSameVerdictsAsTheEngine() {

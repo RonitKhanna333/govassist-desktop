@@ -42,7 +42,7 @@ public final class FamilyView extends BorderPane {
 
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
-        Label hint = new Label("Answers are saved per person on the Check eligibility tab.");
+        Label hint = new Label("Double-click someone to make them the current person.");
         hint.getStyleClass().add("muted");
         HBox bar = new HBox(10, addPerson, addMember, delete, spacer, hint);
         bar.getStyleClass().add("toolbar");

@@ -4,29 +4,34 @@ import in.govassist.model.Profile;
 import in.govassist.service.ProfileService;
 import in.govassist.view.Dialogs;
 import in.govassist.view.FamilyView;
-import javafx.collections.ObservableList;
 
 public final class FamilyController {
     private final FamilyView view;
     private final ProfileService profiles;
-    private final ObservableList<Profile> people;
+    private final AppState state;
 
-    public FamilyController(FamilyView view, ProfileService profiles, ObservableList<Profile> people) {
+    public FamilyController(FamilyView view, ProfileService profiles, AppState state) {
         this.view = view;
         this.profiles = profiles;
-        this.people = people;
+        this.state = state;
         view.addPersonButton().setOnAction(e -> Dialogs.askName("Add person", "Name")
                 .ifPresent(name -> Dialogs.guard(() -> {
-                    profiles.create(name);
+                    Profile p = profiles.create(name);
                     reload();
+                    state.person.set(p);
                 })));
         view.addMemberButton().setOnAction(e -> Dialogs.guard(this::addMember));
         view.deleteButton().setOnAction(e -> Dialogs.guard(this::delete));
+        view.table().setOnMouseClicked(e -> {
+            Profile p = view.table().getSelectionModel().getSelectedItem();
+            if (p != null && e.getClickCount() == 2) state.person.set(p);   // double-click: make them the current person
+        });
         reload();
     }
 
     public void reload() {
-        people.setAll(profiles.list());
+        state.people.setAll(profiles.list());
+        if (state.person.get() != null && !state.people.contains(state.person.get())) state.person.set(null);
     }
 
     private void addMember() {

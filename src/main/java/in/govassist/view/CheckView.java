@@ -4,16 +4,16 @@ import in.govassist.model.AttributeSpec;
 import in.govassist.model.EvalResult;
 import in.govassist.model.Profile;
 import in.govassist.model.Verdict;
-import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
-import javafx.beans.property.ReadOnlyStringWrapper;
 import javafx.collections.FXCollections;
 import javafx.geometry.Insets;
 import javafx.geometry.Orientation;
+import javafx.geometry.Pos;
 import javafx.geometry.Side;
+import javafx.scene.Node;
 import javafx.scene.chart.CategoryAxis;
 import javafx.scene.chart.NumberAxis;
 import javafx.scene.chart.PieChart;
@@ -22,25 +22,26 @@ import javafx.scene.chart.XYChart;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
-import javafx.scene.control.RadioButton;
+import javafx.scene.control.ProgressBar;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.SplitPane;
 import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
-import javafx.scene.control.TableCell;
-import javafx.scene.control.TableColumn;
-import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
+import javafx.scene.control.ToggleButton;
 import javafx.scene.control.ToggleGroup;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
+import javafx.scene.shape.Circle;
 
 /**
- * Left: one question per attribute (Yes / No / Don't know). Right: a verdict
- * per scheme with the official clauses behind it, and two charts.
- * "Don't know" is left unanswered, which the engine treats as not-yet-asked.
+ * Left: one question per attribute (Yes / No / Don't know). Right: summary
+ * tiles, a board with one column per verdict and a card per scheme, the
+ * official clauses behind the selected card, and two charts. "Don't know"
+ * is left unanswered, which the engine treats as not-yet-asked, never "no".
  */
 public final class CheckView extends BorderPane {
     private interface Input {
@@ -48,44 +49,88 @@ public final class CheckView extends BorderPane {
         void set(Object value);
     }
 
+    /** Board order, left to right. */
+    private static final Verdict[] COLUMNS = {Verdict.ELIGIBLE, Verdict.INSUFFICIENT_INFO, Verdict.NOT_ELIGIBLE};
+
     private final ComboBox<Profile> person = new ComboBox<>();
     private final Button save = new Button("Save answers");
     private final Button check = new Button("Check eligibility");
-    private final Button clear = new Button("Clear answers");
+    private final Button clear = new Button("Clear");
+    private final Label answered = new Label();
     private final Map<String, Input> inputs = new LinkedHashMap<>();
     private final Map<String, AttributeSpec> specs = new LinkedHashMap<>();
-    private final TableView<EvalResult> table = new TableView<>();
+    private final Map<Verdict, Label> tileCounts = new LinkedHashMap<>();
+    private final Map<Verdict, VBox> columnCards = new LinkedHashMap<>();
+    private final Map<Verdict, Label> columnCounts = new LinkedHashMap<>();
     private final VBox detail = new VBox(10);
     private final PieChart pie = new PieChart();
-    private final StackedBarChart<String, Number> bars =
-            new StackedBarChart<>(new CategoryAxis(), new NumberAxis());
+    private final StackedBarChart<String, Number> bars = new StackedBarChart<>(new CategoryAxis(), new NumberAxis());
     private final Consumer<String> openUrl;
+    private Node selectedCard;
 
     public CheckView(List<AttributeSpec> questions, Consumer<String> openUrl) {
         this.openUrl = openUrl;
         questions.forEach(q -> specs.put(q.name(), q));
 
         person.setPromptText("Quick check (not saved)");
-        person.setMinWidth(260);
+        person.setMinWidth(220);
         check.getStyleClass().add("primary");
-        HBox top = new HBox(10, new Label("Person"), person, save, clear, spacer(), check);
+        answered.getStyleClass().add("muted");
+        HBox top = new HBox(10, new Label("Person"), person, save, clear, answered, spacer(), check);
         top.getStyleClass().add("toolbar");
+        top.setAlignment(Pos.CENTER_LEFT);
         setTop(top);
 
-        VBox form = new VBox(14);
-        form.setPadding(new Insets(14));
+        VBox form = new VBox(10);
+        form.setPadding(new Insets(16));
+        Label formTitle = new Label("Your answers");
+        formTitle.getStyleClass().add("panel-title");
+        form.getChildren().add(formTitle);
         for (AttributeSpec q : questions) form.getChildren().add(question(q));
-        ScrollPane formScroll = new ScrollPane(form);
-        formScroll.setFitToWidth(true);
-        formScroll.setMinWidth(380);
+        ScrollPane formScroll = scroll(form);
+        formScroll.setMinWidth(360);
 
-        buildTable();
-        detail.setPadding(new Insets(14));
-        ScrollPane detailScroll = new ScrollPane(detail);
-        detailScroll.setFitToWidth(true);
-        SplitPane results = new SplitPane(table, detailScroll);
+        HBox tiles = new HBox(12);
+        for (Verdict v : COLUMNS) {
+            Label count = new Label("–");
+            count.getStyleClass().add("tile-count");
+            Label caption = new Label(label(v));
+            caption.getStyleClass().add("tile-caption");
+            VBox tile = new VBox(0, count, caption);
+            tile.getStyleClass().addAll("tile", "tile-" + v.name());
+            tile.setMaxWidth(Double.MAX_VALUE);
+            tile.setMinHeight(Region.USE_PREF_SIZE);
+            HBox.setHgrow(tile, Priority.ALWAYS);
+            tiles.getChildren().add(tile);
+            tileCounts.put(v, count);
+        }
+        tiles.setMinHeight(Region.USE_PREF_SIZE);
+
+        HBox board = new HBox(12);
+        for (Verdict v : COLUMNS) {
+            Circle dot = new Circle(4);
+            dot.getStyleClass().add("dot-" + v.name());
+            Label name = new Label(v == Verdict.INSUFFICIENT_INFO ? "Needs answers" : label(v));
+            name.getStyleClass().add("column-title");
+            Label count = new Label("0");
+            count.getStyleClass().add("column-count");
+            HBox head = new HBox(8, dot, name, count);
+            head.setAlignment(Pos.CENTER_LEFT);
+            VBox cards = new VBox(8);
+            VBox column = new VBox(10, head, cards);
+            column.getStyleClass().add("board-column");
+            column.setMaxWidth(Double.MAX_VALUE);
+            HBox.setHgrow(column, Priority.ALWAYS);
+            board.getChildren().add(column);
+            columnCards.put(v, cards);
+            columnCounts.put(v, count);
+        }
+        ScrollPane boardScroll = scroll(board);
+
+        detail.setPadding(new Insets(16));
+        SplitPane results = new SplitPane(boardScroll, scroll(detail));
         results.setOrientation(Orientation.VERTICAL);
-        results.setDividerPositions(0.42);
+        results.setDividerPositions(0.5);
 
         pie.setLegendSide(Side.BOTTOM);
         pie.setAnimated(false);
@@ -93,20 +138,23 @@ public final class CheckView extends BorderPane {
         pie.setTitle("Schemes by verdict");
         pie.getStyleClass().add("verdict-pie");
         bars.setAnimated(false);
-        bars.setTitle("Conditions per scheme");
+        bars.setTitle("Rules per scheme");
         bars.setLegendSide(Side.BOTTOM);
         bars.getStyleClass().add("condition-chart");
-        bars.getYAxis().setLabel("conditions");
-        HBox charts = new HBox(10, pie, bars);
+        HBox charts = new HBox(12, pie, bars);
         HBox.setHgrow(pie, Priority.ALWAYS);
         HBox.setHgrow(bars, Priority.ALWAYS);
-        charts.setPadding(new Insets(10));
+        charts.setPadding(new Insets(12));
 
-        TabPane right = new TabPane(tab("Results", results), tab("Charts", charts));
+        TabPane tabs = new TabPane(tab("Board", results), tab("Charts", charts));
+        VBox right = new VBox(12, tiles, tabs);
+        right.setPadding(new Insets(16, 16, 0, 16));
+        VBox.setVgrow(tabs, Priority.ALWAYS);
         SplitPane main = new SplitPane(formScroll, right);
-        main.setDividerPositions(0.36);
+        main.setDividerPositions(0.31);
         setCenter(main);
         showResults(List.of());
+        updateAnswered();
     }
 
     // -- accessors for the controller ---------------------------------------
@@ -128,39 +176,80 @@ public final class CheckView extends BorderPane {
 
     public void setAnswers(Map<String, Object> answers) {
         inputs.forEach((name, input) -> input.set(answers.get(name)));
+        updateAnswered();
     }
 
     public void showResults(List<EvalResult> results) {
-        table.setItems(FXCollections.observableArrayList(results));
         detail.getChildren().clear();
+        selectedCard = null;
+        for (Verdict v : COLUMNS) {
+            List<EvalResult> inColumn = results.stream().filter(r -> r.verdict() == v).toList();
+            tileCounts.get(v).setText(results.isEmpty() ? "–" : String.valueOf(inColumn.size()));
+            columnCounts.get(v).setText(String.valueOf(inColumn.size()));
+            VBox cards = columnCards.get(v);
+            cards.getChildren().clear();
+            for (EvalResult r : inColumn) cards.getChildren().add(card(r));
+        }
         if (results.isEmpty()) {
-            detail.getChildren().add(placeholder("Answer what you can, then press “Check eligibility”. "
+            detail.getChildren().add(muted("Answer what you can, then press “Check eligibility”. "
                     + "Questions left as “Don't know” are asked again, never counted as “no”."));
             pie.setData(FXCollections.observableArrayList());
             bars.getData().clear();
             return;
         }
-        detail.getChildren().add(placeholder("Select a scheme to see why."));
+        detail.getChildren().add(muted("Click a scheme card to see the exact rules behind its verdict."));
         updateCharts(results);
-        table.getSelectionModel().selectFirst();
+        for (Verdict v : COLUMNS) {
+            if (!columnCards.get(v).getChildren().isEmpty()) {
+                select(columnCards.get(v).getChildren().get(0), results.stream().filter(r -> r.verdict() == v).findFirst().orElseThrow());
+                break;
+            }
+        }
     }
 
     // -- building ------------------------------------------------------------
 
+    private Node card(EvalResult r) {
+        Label name = ClauseCard.wrapped(r.scheme().name());
+        name.getStyleClass().add("card-title");
+        int total = r.results().size();
+        ProgressBar bar = new ProgressBar(total == 0 ? 0 : (double) r.met() / total);
+        bar.setMaxWidth(Double.MAX_VALUE);
+        bar.getStyleClass().add("bar-" + r.verdict().name());
+        Label met = new Label(r.met() + " of " + total + " rules met");
+        met.getStyleClass().add("muted");
+        javafx.scene.layout.FlowPane meta = new javafx.scene.layout.FlowPane(8, 4, met);
+        meta.setAlignment(Pos.CENTER_LEFT);
+        if (!r.missingAttributes().isEmpty()) {
+            Label open = new Label(r.missingAttributes().size() + " to answer");
+            open.getStyleClass().addAll("badge", "badge-INSUFFICIENT_INFO");
+            meta.getChildren().add(open);
+        }
+        VBox card = new VBox(8, name, bar, meta);
+        card.getStyleClass().add("scheme-card");
+        card.setOnMouseClicked(e -> select(card, r));
+        return card;
+    }
+
+    private void select(Node card, EvalResult r) {
+        if (selectedCard != null) selectedCard.getStyleClass().remove("selected");
+        card.getStyleClass().add("selected");
+        selectedCard = card;
+        showDetail(r);
+    }
+
     private VBox question(AttributeSpec q) {
         Label ask = ClauseCard.wrapped(q.ask());
         ask.getStyleClass().add("question");
-        VBox box = new VBox(4, ask);
-        if (q.help() != null) {
-            Label help = ClauseCard.wrapped(q.help());
-            help.getStyleClass().add("muted");
-            box.getChildren().add(help);
-        }
+        VBox box = new VBox(6, ask);
+        box.getStyleClass().add("question-card");
+        if (q.help() != null) box.getChildren().add(muted(q.help()));
         Input input;
         if (q.kind() == AttributeSpec.Kind.NUMBER) {
             TextField field = new TextField();
             field.setPromptText(q.unit() != null ? q.unit() : "number");
             field.setMaxWidth(160);
+            field.textProperty().addListener((o, a, b) -> updateAnswered());
             input = new Input() {
                 @Override public Object value() {
                     String text = field.getText().trim();
@@ -178,18 +267,19 @@ public final class CheckView extends BorderPane {
             box.getChildren().add(field);
         } else {
             ToggleGroup group = new ToggleGroup();
-            RadioButton yes = new RadioButton("Yes");
-            RadioButton no = new RadioButton("No");
-            RadioButton unknown = new RadioButton("Don't know");
-            yes.setToggleGroup(group);
-            no.setToggleGroup(group);
-            unknown.setToggleGroup(group);
+            ToggleButton yes = segment("Yes", group, "seg-first");
+            ToggleButton no = segment("No", group, "seg-mid");
+            ToggleButton unknown = segment("Don't know", group, "seg-last");
             unknown.setSelected(true);
+            group.selectedToggleProperty().addListener((o, a, b) -> {
+                if (b == null) a.setSelected(true);   // a segmented control always has one choice
+                updateAnswered();
+            });
             boolean choice = q.kind() == AttributeSpec.Kind.CHOICE;
             input = new Input() {
                 @Override public Object value() {
-                    if (group.getSelectedToggle() == yes) return choice ? q.affirmativeIs() : Boolean.TRUE;
-                    if (group.getSelectedToggle() == no) return choice ? AttributeSpec.OTHER : Boolean.FALSE;
+                    if (yes.isSelected()) return choice ? q.affirmativeIs() : Boolean.TRUE;
+                    if (no.isSelected()) return choice ? AttributeSpec.OTHER : Boolean.FALSE;
                     return null;
                 }
                 @Override public void set(Object v) {
@@ -197,57 +287,43 @@ public final class CheckView extends BorderPane {
                     (v == null ? unknown : affirmative ? yes : no).setSelected(true);
                 }
             };
-            box.getChildren().add(new HBox(14, yes, no, unknown));
+            box.getChildren().add(new HBox(0, yes, no, unknown));
         }
         inputs.put(q.name(), input);
         return box;
     }
 
-    private void buildTable() {
-        TableColumn<EvalResult, String> name = new TableColumn<>("Scheme");
-        name.setCellValueFactory(c -> new ReadOnlyStringWrapper(c.getValue().scheme().name()));
-        TableColumn<EvalResult, Verdict> verdict = new TableColumn<>("Verdict");
-        verdict.setCellValueFactory(c -> new javafx.beans.property.ReadOnlyObjectWrapper<>(c.getValue().verdict()));
-        verdict.setCellFactory(col -> new TableCell<>() {
-            @Override protected void updateItem(Verdict v, boolean empty) {
-                super.updateItem(v, empty);
-                getStyleClass().removeAll("verdict-ELIGIBLE", "verdict-NOT_ELIGIBLE", "verdict-INSUFFICIENT_INFO");
-                setText(empty || v == null ? null : label(v));
-                if (!empty && v != null) getStyleClass().add("verdict-" + v.name());
+    private static ToggleButton segment(String text, ToggleGroup group, String position) {
+        ToggleButton b = new ToggleButton(text);
+        b.setToggleGroup(group);
+        b.getStyleClass().addAll("seg", position);
+        return b;
+    }
+
+    private void updateAnswered() {
+        long n = inputs.values().stream().filter(i -> {
+            try {
+                return i.value() != null;
+            } catch (IllegalArgumentException e) {
+                return true;   // typed, just not a number yet
             }
-        });
-        TableColumn<EvalResult, String> met = new TableColumn<>("Rules met");
-        met.setCellValueFactory(c -> new ReadOnlyStringWrapper(
-                c.getValue().met() + " of " + c.getValue().results().size()));
-        TableColumn<EvalResult, String> needed = new TableColumn<>("Still unanswered");
-        needed.setCellValueFactory(c -> new ReadOnlyStringWrapper(
-                String.valueOf(c.getValue().missingAttributes().size())));
-        name.setPrefWidth(300);
-        verdict.setPrefWidth(130);
-        met.setPrefWidth(90);
-        needed.setPrefWidth(110);
-        table.getColumns().add(name);
-        table.getColumns().add(verdict);
-        table.getColumns().add(met);
-        table.getColumns().add(needed);
-        table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);
-        table.setPlaceholder(new Label("No results yet"));
-        table.getSelectionModel().selectedItemProperty().addListener((o, a, r) -> { if (r != null) showDetail(r); });
+        }).count();
+        answered.setText(n + " of " + inputs.size() + " answered");
     }
 
     private void showDetail(EvalResult r) {
         detail.getChildren().clear();
-        Label title = new Label(r.scheme().name() + "  —  " + label(r.verdict()));
-        title.getStyleClass().addAll("title", "verdict-" + r.verdict().name());
-        title.setWrapText(true);
-        detail.getChildren().add(title);
+        Label title = ClauseCard.wrapped(r.scheme().name());
+        title.getStyleClass().add("detail-title");
+        Label badge = new Label(label(r.verdict()));
+        badge.getStyleClass().addAll("badge", "badge-" + r.verdict().name());
+        detail.getChildren().addAll(title, badge);
 
         if (r.verdict() == Verdict.NOT_ELIGIBLE) {
             detail.getChildren().add(heading("Why not: the rule you do not meet"));
             ClauseCard.unique(r.failedCitations()).forEach(c -> detail.getChildren().add(ClauseCard.of(c, openUrl)));
         } else if (!r.citations().isEmpty()) {
-            detail.getChildren().add(heading(r.verdict() == Verdict.ELIGIBLE
-                    ? "Because: the rules you meet" : "Settled so far"));
+            detail.getChildren().add(heading(r.verdict() == Verdict.ELIGIBLE ? "Because: the rules you meet" : "Settled so far"));
             ClauseCard.unique(r.citations()).forEach(c -> detail.getChildren().add(ClauseCard.of(c, openUrl)));
         }
         if (!r.missingAttributes().isEmpty()) {
@@ -298,7 +374,14 @@ public final class CheckView extends BorderPane {
         return d == Math.rint(d) ? String.valueOf((long) d) : String.valueOf(d);
     }
 
-    private static Tab tab(String title, javafx.scene.Node content) {
+    private static ScrollPane scroll(Node content) {
+        ScrollPane s = new ScrollPane(content);
+        s.setFitToWidth(true);
+        s.getStyleClass().add("plain-scroll");
+        return s;
+    }
+
+    private static Tab tab(String title, Node content) {
         Tab t = new Tab(title, content);
         t.setClosable(false);
         return t;
@@ -310,14 +393,14 @@ public final class CheckView extends BorderPane {
         return label;
     }
 
-    private static Label placeholder(String text) {
+    private static Label muted(String text) {
         Label label = ClauseCard.wrapped(text);
         label.getStyleClass().add("muted");
         return label;
     }
 
-    private static javafx.scene.layout.Region spacer() {
-        javafx.scene.layout.Region r = new javafx.scene.layout.Region();
+    private static Region spacer() {
+        Region r = new Region();
         HBox.setHgrow(r, Priority.ALWAYS);
         return r;
     }

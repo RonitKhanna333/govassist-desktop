@@ -6,7 +6,6 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.sql.Statement;
 import java.sql.Types;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -14,19 +13,20 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-/** MySQL via plain JDBC; every statement is parameterised. */
+/** Postgres via plain JDBC; every statement is parameterised. */
 public final class JdbcProfileDao implements ProfileDao {
     private final ConnectionFactory connections;
 
     public JdbcProfileDao(ConnectionFactory connections) { this.connections = connections; }
 
-    @Override public Profile create(String name, String relation, Long ownerId) {
-        String sql = "INSERT INTO profile (name, relation, owner_id) VALUES (?, ?, ?)";
+    @Override public Profile create(long userId, String name, String relation, Long ownerId) {
+        String sql = "INSERT INTO govassist_desktop.profile (user_id, name, relation, owner_id) VALUES (?, ?, ?, ?)";
         try (Connection c = connections.open();
-             PreparedStatement st = c.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
-            st.setString(1, name);
-            st.setString(2, relation);
-            if (ownerId == null) st.setNull(3, Types.BIGINT); else st.setLong(3, ownerId);
+             PreparedStatement st = c.prepareStatement(sql, new String[] {"id"})) {
+            st.setLong(1, userId);
+            st.setString(2, name);
+            st.setString(3, relation);
+            if (ownerId == null) st.setNull(4, Types.BIGINT); else st.setLong(4, ownerId);
             st.executeUpdate();
             try (ResultSet keys = st.getGeneratedKeys()) {
                 keys.next();
@@ -37,10 +37,11 @@ public final class JdbcProfileDao implements ProfileDao {
         }
     }
 
-    @Override public Optional<Profile> findById(long id) {
-        try (Connection c = connections.open();
-             PreparedStatement st = c.prepareStatement("SELECT id, name, relation, owner_id FROM profile WHERE id = ?")) {
+    @Override public Optional<Profile> findById(long userId, long id) {
+        String sql = "SELECT id, name, relation, owner_id FROM govassist_desktop.profile WHERE id = ? AND user_id = ?";
+        try (Connection c = connections.open(); PreparedStatement st = c.prepareStatement(sql)) {
             st.setLong(1, id);
+            st.setLong(2, userId);
             try (ResultSet rs = st.executeQuery()) {
                 return rs.next() ? Optional.of(read(rs)) : Optional.empty();
             }
@@ -49,24 +50,26 @@ public final class JdbcProfileDao implements ProfileDao {
         }
     }
 
-    @Override public List<Profile> findAll() {
-        String sql = "SELECT id, name, relation, owner_id FROM profile "
+    @Override public List<Profile> findAll(long userId) {
+        String sql = "SELECT id, name, relation, owner_id FROM govassist_desktop.profile WHERE user_id = ? "
                 + "ORDER BY COALESCE(owner_id, id), CASE WHEN owner_id IS NULL THEN 0 ELSE 1 END, id";
-        try (Connection c = connections.open();
-             Statement st = c.createStatement();
-             ResultSet rs = st.executeQuery(sql)) {
+        try (Connection c = connections.open(); PreparedStatement st = c.prepareStatement(sql)) {
+            st.setLong(1, userId);
             List<Profile> out = new ArrayList<>();
-            while (rs.next()) out.add(read(rs));
+            try (ResultSet rs = st.executeQuery()) {
+                while (rs.next()) out.add(read(rs));
+            }
             return out;
         } catch (SQLException e) {
             throw new DataAccessException("Could not list profiles", e);
         }
     }
 
-    @Override public void delete(long id) {
+    @Override public void delete(long userId, long id) {
         try (Connection c = connections.open();
-             PreparedStatement st = c.prepareStatement("DELETE FROM profile WHERE id = ?")) {
+             PreparedStatement st = c.prepareStatement("DELETE FROM govassist_desktop.profile WHERE id = ? AND user_id = ?")) {
             st.setLong(1, id);
+            st.setLong(2, userId);
             st.executeUpdate();
         } catch (SQLException e) {
             throw new DataAccessException("Could not delete the profile", e);
@@ -74,7 +77,7 @@ public final class JdbcProfileDao implements ProfileDao {
     }
 
     @Override public Map<String, Object> loadAnswers(long profileId) {
-        String sql = "SELECT attribute, value_type, answer_value FROM profile_answer WHERE profile_id = ?";
+        String sql = "SELECT attribute, value_type, answer_value FROM govassist_desktop.profile_answer WHERE profile_id = ?";
         try (Connection c = connections.open(); PreparedStatement st = c.prepareStatement(sql)) {
             st.setLong(1, profileId);
             Map<String, Object> out = new LinkedHashMap<>();
@@ -91,8 +94,8 @@ public final class JdbcProfileDao implements ProfileDao {
     @Override public void replaceAnswers(long profileId, Map<String, Object> answers) {
         try (Connection c = connections.open()) {
             c.setAutoCommit(false);
-            try (PreparedStatement del = c.prepareStatement("DELETE FROM profile_answer WHERE profile_id = ?");
-                 PreparedStatement ins = c.prepareStatement("INSERT INTO profile_answer "
+            try (PreparedStatement del = c.prepareStatement("DELETE FROM govassist_desktop.profile_answer WHERE profile_id = ?");
+                 PreparedStatement ins = c.prepareStatement("INSERT INTO govassist_desktop.profile_answer "
                          + "(profile_id, attribute, value_type, answer_value) VALUES (?, ?, ?, ?)")) {
                 del.setLong(1, profileId);
                 del.executeUpdate();

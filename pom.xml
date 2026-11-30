@@ -27,9 +27,15 @@
       <version>2.17.2</version>
     </dependency>
     <dependency>
-      <groupId>com.mysql</groupId>
-      <artifactId>mysql-connector-j</artifactId>
-      <version>8.4.0</version>
+      <groupId>org.postgresql</groupId>
+      <artifactId>postgresql</artifactId>
+      <version>42.7.4</version>
+    </dependency>
+    <!-- A small pool: every new connection to a cloud database costs a TLS handshake. -->
+    <dependency>
+      <groupId>com.zaxxer</groupId>
+      <artifactId>HikariCP</artifactId>
+      <version>5.1.0</version>
     </dependency>
 
     <dependency>
@@ -38,8 +44,8 @@
       <version>5.10.2</version>
       <scope>test</scope>
     </dependency>
-    <!-- Tests only: the DAOs are exercised against H2 in MySQL mode so the
-         suite needs no MySQL server. The application itself uses MySQL. -->
+    <!-- Tests only: the DAOs are exercised against H2 in PostgreSQL mode so
+         the suite needs no database server. The app itself uses Supabase Postgres. -->
     <dependency>
       <groupId>com.h2database</groupId>
       <artifactId>h2</artifactId>
