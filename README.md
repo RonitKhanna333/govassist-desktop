@@ -37,7 +37,7 @@ verdict at *Needs more answers* unless another rule already rules the person out
 
 In IntelliJ IDEA or VS Code, open the folder as a Maven project and run
 `in.govassist.Launcher` (set the three environment variables in the run
-configuration). `sql/` is not needed: the schema is `src/main/resources/schema.sql`.
+configuration). The schema is `src/main/resources/schema.sql`.
 
 ## Layout
 
