@@ -1,0 +1,746 @@
+{
+  "_README": [
+    "Plain-language questions, one per attribute, for people who do not work in a",
+    "district office. The `asks` text in each scheme.md is authored against the",
+    "government's own wording and stays there as the technical phrasing; this file",
+    "is what an actual applicant is shown.",
+    "",
+    "Why per attribute and not per condition: a condition like",
+    "`is_unincorporated == true and worker_count < 10` is two separate things to",
+    "ask a person, and a single Yes/No cannot answer it. One question per",
+    "attribute splits those naturally, and it makes polarity unambiguous -- one",
+    "question maps to exactly one value.",
+    "",
+    "POLARITY IS LOAD-BEARING. `yes` sets the attribute true and `no` sets it",
+    "false, so a question must be phrased to describe the ATTRIBUTE, never the",
+    "rule. 'Has anyone in your family already taken money from this scheme?' is",
+    "correct: yes -> already_received = true -> disqualified. Rewording it to",
+    "'Is your family free of previous claims?' would silently invert every",
+    "answer. Any edit here needs the same care as a Gate 5 rule review.",
+    "",
+    "Attribute names are shared across schemes on purpose (see",
+    "docs/phase2-design.md), so a question written once is reused -- which also",
+    "means a careless edit affects every scheme that reads that attribute.",
+    "",
+    "`label` is a short noun phrase for the 'what I know so far' summary -- a question reads wrong there, and a raw attribute name reads worse.",
+    "",
+    "`i18n` holds the Hindi, Punjabi and Tamil wording. Static on purpose: the",
+    "questions are a fixed set, so translating them per request would add",
+    "latency and a model dependency for text that never changes. The polarity",
+    "rule applies in every language -- 'already' must survive as pehle hi /",
+    "pehlan hi / erkanave -- and a native speaker should review any edit.",
+    "",
+    "`value` describes what a well-formed answer looks like for a numeric",
+    "attribute (whole number, not negative, a percentage within 0-100). It is an",
+    "input domain used to reject malformed values before they reach the rule",
+    "engine -- never an eligibility threshold. Thresholds live only in each",
+    "scheme's reviewed conditions."
+  ],
+  "applicant_type": {
+    "ask": "Are you applying for your own business, on your own?",
+    "help": "Choose this if the business is yours. Groups, cooperatives and companies apply a different way.",
+    "affirmative_is": "individual",
+    "label": "Applying on your own",
+    "i18n": {
+      "hi": {
+        "ask": "क्या आप अपने खुद के काम के लिए, अकेले आवेदन कर रहे हैं?",
+        "help": "अगर काम आपका अपना है तो यह चुनें। समूह, सहकारी समिति और कंपनियाँ अलग तरीके से आवेदन करती हैं।",
+        "label": "खुद के लिए आवेदन"
+      },
+      "pa": {
+        "ask": "ਕੀ ਤੁਸੀਂ ਆਪਣੇ ਖ਼ੁਦ ਦੇ ਕੰਮ ਲਈ, ਇਕੱਲੇ ਅਰਜ਼ੀ ਦੇ ਰਹੇ ਹੋ?",
+        "help": "ਜੇ ਕੰਮ ਤੁਹਾਡਾ ਆਪਣਾ ਹੈ ਤਾਂ ਇਹ ਚੁਣੋ। ਸਮੂਹ, ਸਹਿਕਾਰੀ ਸਭਾਵਾਂ ਅਤੇ ਕੰਪਨੀਆਂ ਵੱਖਰੇ ਤਰੀਕੇ ਨਾਲ ਅਰਜ਼ੀ ਦਿੰਦੀਆਂ ਹਨ।",
+        "label": "ਆਪਣੇ ਲਈ ਅਰਜ਼ੀ"
+      },
+      "ta": {
+        "ask": "உங்கள் சொந்தத் தொழிலுக்காக நீங்களே தனியாக விண்ணப்பிக்கிறீர்களா?",
+        "help": "தொழில் உங்களுடையது என்றால் இதைத் தேர்ந்தெடுங்கள். குழுக்கள், கூட்டுறவுச் சங்கங்கள், நிறுவனங்கள் வேறு வழியில் விண்ணப்பிக்கின்றன.",
+        "label": "சொந்தமாக விண்ணப்பம்"
+      }
+    }
+  },
+  "is_existing_micro_food_processing_unit": {
+    "ask": "Do you already make, process or pack food to sell?",
+    "help": "For example: grinding flour, making pickles or papad, pressing oil, packing spices, a small bakery or dairy. It counts even if it is small or run from home.",
+    "label": "Already making food to sell",
+    "i18n": {
+      "hi": {
+        "ask": "क्या आप पहले से बेचने के लिए खाने का सामान बनाते, तैयार करते या पैक करते हैं?",
+        "help": "जैसे: आटा पीसना, अचार या पापड़ बनाना, तेल निकालना, मसाले पैक करना, छोटी बेकरी या डेयरी। छोटा हो या घर से चलता हो, तब भी गिना जाएगा।",
+        "label": "पहले से खाने का सामान बनाते हैं"
+      },
+      "pa": {
+        "ask": "ਕੀ ਤੁਸੀਂ ਪਹਿਲਾਂ ਹੀ ਵੇਚਣ ਲਈ ਖਾਣ ਦਾ ਸਮਾਨ ਬਣਾਉਂਦੇ, ਤਿਆਰ ਕਰਦੇ ਜਾਂ ਪੈਕ ਕਰਦੇ ਹੋ?",
+        "help": "ਜਿਵੇਂ: ਆਟਾ ਪੀਹਣਾ, ਅਚਾਰ ਜਾਂ ਪਾਪੜ ਬਣਾਉਣਾ, ਤੇਲ ਕੱਢਣਾ, ਮਸਾਲੇ ਪੈਕ ਕਰਨਾ, ਛੋਟੀ ਬੇਕਰੀ ਜਾਂ ਡੇਅਰੀ। ਛੋਟਾ ਹੋਵੇ ਜਾਂ ਘਰੋਂ ਚੱਲਦਾ ਹੋਵੇ, ਤਾਂ ਵੀ ਗਿਣਿਆ ਜਾਵੇਗਾ।",
+        "label": "ਪਹਿਲਾਂ ਹੀ ਖਾਣ ਦਾ ਸਮਾਨ ਬਣਾਉਂਦੇ ਹੋ"
+      },
+      "ta": {
+        "ask": "விற்பதற்காக ஏற்கனவே உணவுப் பொருட்களைத் தயாரிக்கிறீர்களா, பதப்படுத்துகிறீர்களா அல்லது பொட்டலம் போடுகிறீர்களா?",
+        "help": "உதாரணம்: மாவு அரைத்தல், ஊறுகாய் அல்லது அப்பளம் செய்தல், எண்ணெய் ஆட்டுதல், மசாலா பொட்டலம் போடுதல், சிறிய பேக்கரி அல்லது பால் பண்ணை. சிறியதாக இருந்தாலும் வீட்டிலிருந்து நடந்தாலும் கணக்கில் வரும்.",
+        "label": "ஏற்கனவே உணவுப் பொருள் தயாரிக்கிறீர்கள்"
+      }
+    }
+  },
+  "identified_in_slup_or_verified": {
+    "ask": "Has a government officer visited your business and added it to the district list?",
+    "help": "Each district picks one main local food product and lists the people who make it. An officer usually visits to check. If you are not sure, ask at your block or district office. You can still apply.",
+    "label": "On the district list",
+    "i18n": {
+      "hi": {
+        "ask": "क्या किसी सरकारी अधिकारी ने आपका काम देखकर उसे ज़िले की सूची में जोड़ा है?",
+        "help": "हर ज़िला एक मुख्य स्थानीय खाद्य उत्पाद चुनता है और उसे बनाने वालों की सूची बनाता है। आमतौर पर एक अधिकारी जाँच के लिए आता है। पक्का न हो तो अपने ब्लॉक या ज़िला दफ़्तर में पूछें। आप फिर भी आवेदन कर सकते हैं।",
+        "label": "ज़िले की सूची में नाम"
+      },
+      "pa": {
+        "ask": "ਕੀ ਕਿਸੇ ਸਰਕਾਰੀ ਅਫ਼ਸਰ ਨੇ ਤੁਹਾਡਾ ਕੰਮ ਵੇਖ ਕੇ ਉਸ ਨੂੰ ਜ਼ਿਲ੍ਹੇ ਦੀ ਸੂਚੀ ਵਿੱਚ ਜੋੜਿਆ ਹੈ?",
+        "help": "ਹਰ ਜ਼ਿਲ੍ਹਾ ਇੱਕ ਮੁੱਖ ਸਥਾਨਕ ਖਾਣ ਵਾਲਾ ਉਤਪਾਦ ਚੁਣਦਾ ਹੈ ਅਤੇ ਉਸ ਨੂੰ ਬਣਾਉਣ ਵਾਲਿਆਂ ਦੀ ਸੂਚੀ ਬਣਾਉਂਦਾ ਹੈ। ਆਮ ਤੌਰ ਤੇ ਇੱਕ ਅਫ਼ਸਰ ਜਾਂਚ ਲਈ ਆਉਂਦਾ ਹੈ। ਪੱਕਾ ਨਾ ਹੋਵੇ ਤਾਂ ਆਪਣੇ ਬਲਾਕ ਜਾਂ ਜ਼ਿਲ੍ਹਾ ਦਫ਼ਤਰ ਵਿੱਚ ਪੁੱਛੋ। ਤੁਸੀਂ ਫਿਰ ਵੀ ਅਰਜ਼ੀ ਦੇ ਸਕਦੇ ਹੋ।",
+        "label": "ਜ਼ਿਲ੍ਹੇ ਦੀ ਸੂਚੀ ਵਿੱਚ ਨਾਂ"
+      },
+      "ta": {
+        "ask": "ஒரு அரசு அதிகாரி உங்கள் தொழிலைப் பார்வையிட்டு மாவட்டப் பட்டியலில் சேர்த்திருக்கிறாரா?",
+        "help": "ஒவ்வொரு மாவட்டமும் ஒரு முக்கிய உள்ளூர் உணவுப் பொருளைத் தேர்ந்தெடுத்து, அதைச் செய்பவர்களைப் பட்டியலிடுகிறது. பொதுவாக ஒரு அதிகாரி சரிபார்க்க வருவார். உறுதியாகத் தெரியாவிட்டால் உங்கள் வட்டார அல்லது மாவட்ட அலுவலகத்தில் கேளுங்கள். நீங்கள் அப்போதும் விண்ணப்பிக்கலாம்.",
+        "label": "மாவட்டப் பட்டியலில் பெயர்"
+      }
+    }
+  },
+  "is_unincorporated": {
+    "ask": "Do you run the business yourself or with family, rather than as a registered company?",
+    "help": "Most small businesses are like this. Answer yes if you have not registered a private limited company.",
+    "label": "Not a registered company",
+    "i18n": {
+      "hi": {
+        "ask": "क्या आप काम खुद या परिवार के साथ चलाते हैं, कोई रजिस्टर्ड कंपनी बनाकर नहीं?",
+        "help": "ज़्यादातर छोटे काम ऐसे ही होते हैं। अगर आपने प्राइवेट लिमिटेड कंपनी रजिस्टर नहीं करवाई है तो हाँ कहें।",
+        "label": "रजिस्टर्ड कंपनी नहीं"
+      },
+      "pa": {
+        "ask": "ਕੀ ਤੁਸੀਂ ਕੰਮ ਆਪ ਜਾਂ ਪਰਿਵਾਰ ਨਾਲ ਚਲਾਉਂਦੇ ਹੋ, ਕੋਈ ਰਜਿਸਟਰਡ ਕੰਪਨੀ ਬਣਾ ਕੇ ਨਹੀਂ?",
+        "help": "ਜ਼ਿਆਦਾਤਰ ਛੋਟੇ ਕੰਮ ਇਸੇ ਤਰ੍ਹਾਂ ਹੁੰਦੇ ਹਨ। ਜੇ ਤੁਸੀਂ ਪ੍ਰਾਈਵੇਟ ਲਿਮਿਟਡ ਕੰਪਨੀ ਰਜਿਸਟਰ ਨਹੀਂ ਕਰਵਾਈ ਤਾਂ ਹਾਂ ਕਹੋ।",
+        "label": "ਰਜਿਸਟਰਡ ਕੰਪਨੀ ਨਹੀਂ"
+      },
+      "ta": {
+        "ask": "பதிவு செய்த நிறுவனமாக இல்லாமல், நீங்களோ உங்கள் குடும்பத்துடனோ தொழிலை நடத்துகிறீர்களா?",
+        "help": "பெரும்பாலான சிறு தொழில்கள் இப்படித்தான். நீங்கள் பிரைவேட் லிமிடெட் நிறுவனமாகப் பதிவு செய்யவில்லை என்றால் ஆம் என்று சொல்லுங்கள்.",
+        "label": "பதிவு செய்த நிறுவனம் அல்ல"
+      }
+    }
+  },
+  "worker_count": {
+    "ask": "How many people work in your business?",
+    "help": "Count everyone who works there, including yourself and any family members who help.",
+    "unit": "people",
+    "value": {
+      "integer": true,
+      "min": 0
+    },
+    "label": "People working",
+    "i18n": {
+      "hi": {
+        "ask": "आपके काम में कितने लोग काम करते हैं?",
+        "help": "जो भी वहाँ काम करता है, सबको गिनें: आप खुद और मदद करने वाले परिवार के लोग भी।",
+        "unit": "लोग",
+        "label": "काम करने वाले लोग"
+      },
+      "pa": {
+        "ask": "ਤੁਹਾਡੇ ਕੰਮ ਵਿੱਚ ਕਿੰਨੇ ਲੋਕ ਕੰਮ ਕਰਦੇ ਹਨ?",
+        "help": "ਜੋ ਵੀ ਉੱਥੇ ਕੰਮ ਕਰਦਾ ਹੈ, ਸਭ ਨੂੰ ਗਿਣੋ: ਆਪ ਅਤੇ ਮਦਦ ਕਰਨ ਵਾਲੇ ਪਰਿਵਾਰ ਦੇ ਜੀਅ ਵੀ।",
+        "unit": "ਲੋਕ",
+        "label": "ਕੰਮ ਕਰਨ ਵਾਲੇ ਲੋਕ"
+      },
+      "ta": {
+        "ask": "உங்கள் தொழிலில் எத்தனை பேர் வேலை செய்கிறார்கள்?",
+        "help": "அங்கே வேலை செய்யும் அனைவரையும் எண்ணுங்கள்: நீங்களும், உதவும் குடும்பத்தினரும் உட்பட.",
+        "unit": "பேர்",
+        "label": "வேலை செய்பவர்கள்"
+      }
+    }
+  },
+  "has_enterprise_ownership_right": {
+    "ask": "Is the business yours?",
+    "help": "Answer yes if you own it, alone or as a partner. Answer no if you work in someone else's business.",
+    "label": "Business is yours",
+    "i18n": {
+      "hi": {
+        "ask": "क्या यह काम आपका अपना है?",
+        "help": "अगर यह आपका है (अकेले या साझेदारी में), तो हाँ कहें। अगर आप किसी और के काम में नौकरी करते हैं तो नहीं कहें।",
+        "label": "काम आपका अपना"
+      },
+      "pa": {
+        "ask": "ਕੀ ਇਹ ਕੰਮ ਤੁਹਾਡਾ ਆਪਣਾ ਹੈ?",
+        "help": "ਜੇ ਇਹ ਤੁਹਾਡਾ ਹੈ (ਇਕੱਲੇ ਜਾਂ ਹਿੱਸੇਦਾਰੀ ਵਿੱਚ), ਤਾਂ ਹਾਂ ਕਹੋ। ਜੇ ਤੁਸੀਂ ਕਿਸੇ ਹੋਰ ਦੇ ਕੰਮ ਵਿੱਚ ਨੌਕਰੀ ਕਰਦੇ ਹੋ ਤਾਂ ਨਹੀਂ ਕਹੋ।",
+        "label": "ਕੰਮ ਤੁਹਾਡਾ ਆਪਣਾ"
+      },
+      "ta": {
+        "ask": "இந்தத் தொழில் உங்களுடையதா?",
+        "help": "இது உங்களுடையது என்றால் (தனியாகவோ கூட்டாகவோ), ஆம் என்று சொல்லுங்கள். வேறொருவரின் தொழிலில் வேலை செய்தால் இல்லை என்று சொல்லுங்கள்.",
+        "label": "தொழில் உங்களுடையது"
+      }
+    }
+  },
+  "age": {
+    "ask": "How old are you?",
+    "unit": "years",
+    "value": {
+      "integer": true,
+      "min": 0
+    },
+    "label": "Your age",
+    "i18n": {
+      "hi": {
+        "ask": "आपकी उम्र कितनी है?",
+        "unit": "साल",
+        "label": "आपकी उम्र"
+      },
+      "pa": {
+        "ask": "ਤੁਹਾਡੀ ਉਮਰ ਕਿੰਨੀ ਹੈ?",
+        "unit": "ਸਾਲ",
+        "label": "ਤੁਹਾਡੀ ਉਮਰ"
+      },
+      "ta": {
+        "ask": "உங்கள் வயது என்ன?",
+        "unit": "வயது",
+        "label": "உங்கள் வயது"
+      }
+    }
+  },
+  "passed_class_8": {
+    "ask": "Did you study up to class 8 or higher?",
+    "help": "Class 8 is the minimum. Anything above it also counts.",
+    "label": "Studied to class 8",
+    "i18n": {
+      "hi": {
+        "ask": "क्या आपने कक्षा 8 या उससे ज़्यादा तक पढ़ाई की है?",
+        "help": "कम से कम कक्षा 8 ज़रूरी है। उससे ज़्यादा पढ़ाई भी मान्य है।",
+        "label": "कक्षा 8 तक पढ़ाई"
+      },
+      "pa": {
+        "ask": "ਕੀ ਤੁਸੀਂ ਅੱਠਵੀਂ ਜਮਾਤ ਜਾਂ ਉਸ ਤੋਂ ਵੱਧ ਤੱਕ ਪੜ੍ਹਾਈ ਕੀਤੀ ਹੈ?",
+        "help": "ਘੱਟੋ-ਘੱਟ ਅੱਠਵੀਂ ਜਮਾਤ ਜ਼ਰੂਰੀ ਹੈ। ਉਸ ਤੋਂ ਵੱਧ ਪੜ੍ਹਾਈ ਵੀ ਮੰਨੀ ਜਾਂਦੀ ਹੈ।",
+        "label": "ਅੱਠਵੀਂ ਤੱਕ ਪੜ੍ਹਾਈ"
+      },
+      "ta": {
+        "ask": "நீங்கள் 8-ஆம் வகுப்பு அல்லது அதற்கு மேல் படித்திருக்கிறீர்களா?",
+        "help": "குறைந்தது 8-ஆம் வகுப்பு தேவை. அதற்கு மேல் படித்திருந்தாலும் கணக்கில் வரும்.",
+        "label": "8-ஆம் வகுப்பு வரை படிப்பு"
+      }
+    }
+  },
+  "family_member_already_received_assistance": {
+    "ask": "Has anyone in your family already taken money from this scheme?",
+    "help": "Only one person per family can get help. Family here means you, your husband or wife, and your children.",
+    "warn_if_yes": true,
+    "label": "Family already took this help",
+    "i18n": {
+      "hi": {
+        "ask": "क्या आपके परिवार में किसी ने पहले ही इस योजना से पैसा लिया है?",
+        "help": "एक परिवार में सिर्फ़ एक ही व्यक्ति को मदद मिल सकती है। यहाँ परिवार का मतलब है: आप, आपके पति या पत्नी, और आपके बच्चे।",
+        "label": "परिवार में पहले ही मदद ली"
+      },
+      "pa": {
+        "ask": "ਕੀ ਤੁਹਾਡੇ ਪਰਿਵਾਰ ਵਿੱਚੋਂ ਕਿਸੇ ਨੇ ਪਹਿਲਾਂ ਹੀ ਇਸ ਸਕੀਮ ਤੋਂ ਪੈਸਾ ਲਿਆ ਹੈ?",
+        "help": "ਇੱਕ ਪਰਿਵਾਰ ਵਿੱਚ ਸਿਰਫ਼ ਇੱਕ ਹੀ ਜੀਅ ਨੂੰ ਮਦਦ ਮਿਲ ਸਕਦੀ ਹੈ। ਇੱਥੇ ਪਰਿਵਾਰ ਦਾ ਮਤਲਬ ਹੈ: ਆਪ, ਤੁਹਾਡਾ ਪਤੀ ਜਾਂ ਪਤਨੀ, ਅਤੇ ਤੁਹਾਡੇ ਬੱਚੇ।",
+        "label": "ਪਰਿਵਾਰ ਨੇ ਪਹਿਲਾਂ ਹੀ ਮਦਦ ਲਈ"
+      },
+      "ta": {
+        "ask": "உங்கள் குடும்பத்தில் யாராவது ஏற்கனவே இந்தத் திட்டத்திலிருந்து பணம் பெற்றிருக்கிறார்களா?",
+        "help": "ஒரு குடும்பத்தில் ஒருவருக்கு மட்டுமே உதவி கிடைக்கும். இங்கே குடும்பம் என்றால்: நீங்கள், உங்கள் கணவர் அல்லது மனைவி, உங்கள் பிள்ளைகள்.",
+        "label": "குடும்பத்தில் ஏற்கனவே உதவி பெற்றனர்"
+      }
+    }
+  },
+  "will_formalize": {
+    "ask": "Are you willing to register your business officially?",
+    "help": "Registering makes the business formal on paper. Help with this is part of the scheme.",
+    "label": "Willing to register",
+    "i18n": {
+      "hi": {
+        "ask": "क्या आप अपना काम सरकारी तौर पर रजिस्टर करवाने को तैयार हैं?",
+        "help": "रजिस्टर करवाने से काम कागज़ों पर पक्का हो जाता है। इसमें मदद इस योजना का हिस्सा है।",
+        "label": "रजिस्टर करवाने को तैयार"
+      },
+      "pa": {
+        "ask": "ਕੀ ਤੁਸੀਂ ਆਪਣਾ ਕੰਮ ਸਰਕਾਰੀ ਤੌਰ ਤੇ ਰਜਿਸਟਰ ਕਰਵਾਉਣ ਲਈ ਤਿਆਰ ਹੋ?",
+        "help": "ਰਜਿਸਟਰ ਕਰਵਾਉਣ ਨਾਲ ਕੰਮ ਕਾਗ਼ਜ਼ਾਂ ਉੱਤੇ ਪੱਕਾ ਹੋ ਜਾਂਦਾ ਹੈ। ਇਸ ਵਿੱਚ ਮਦਦ ਇਸ ਸਕੀਮ ਦਾ ਹਿੱਸਾ ਹੈ।",
+        "label": "ਰਜਿਸਟਰ ਕਰਵਾਉਣ ਲਈ ਤਿਆਰ"
+      },
+      "ta": {
+        "ask": "உங்கள் தொழிலை அரசிடம் முறையாகப் பதிவு செய்யத் தயாரா?",
+        "help": "பதிவு செய்தால் தொழில் ஆவணங்களில் முறைப்படி உறுதியாகும். இதற்கான உதவியும் இந்தத் திட்டத்தின் ஒரு பகுதி.",
+        "label": "பதிவு செய்யத் தயார்"
+      }
+    }
+  },
+  "own_contribution_percent": {
+    "ask": "What share of the total cost can you pay yourself?",
+    "help": "You need to put in at least 10 out of every 100 rupees of the project cost. A bank loan can cover most of the rest.",
+    "unit": "percent",
+    "value": {
+      "min": 0,
+      "max": 100
+    },
+    "label": "Share you can pay",
+    "i18n": {
+      "hi": {
+        "ask": "कुल खर्च का कितना हिस्सा आप खुद दे सकते हैं?",
+        "help": "हर 100 रुपये के खर्च में से कम से कम 10 रुपये आपको खुद लगाने होंगे। बाकी का ज़्यादातर हिस्सा बैंक लोन से हो सकता है।",
+        "unit": "प्रतिशत",
+        "label": "आप कितना हिस्सा देंगे"
+      },
+      "pa": {
+        "ask": "ਕੁੱਲ ਖ਼ਰਚੇ ਦਾ ਕਿੰਨਾ ਹਿੱਸਾ ਤੁਸੀਂ ਆਪ ਦੇ ਸਕਦੇ ਹੋ?",
+        "help": "ਹਰ 100 ਰੁਪਏ ਦੇ ਖ਼ਰਚੇ ਵਿੱਚੋਂ ਘੱਟੋ-ਘੱਟ 10 ਰੁਪਏ ਤੁਹਾਨੂੰ ਆਪ ਲਾਉਣੇ ਪੈਣਗੇ। ਬਾਕੀ ਦਾ ਬਹੁਤਾ ਹਿੱਸਾ ਬੈਂਕ ਕਰਜ਼ੇ ਨਾਲ ਹੋ ਸਕਦਾ ਹੈ।",
+        "unit": "ਪ੍ਰਤੀਸ਼ਤ",
+        "label": "ਤੁਸੀਂ ਕਿੰਨਾ ਹਿੱਸਾ ਦਿਓਗੇ"
+      },
+      "ta": {
+        "ask": "மொத்தச் செலவில் எவ்வளவு பங்கை நீங்களே செலுத்த முடியும்?",
+        "help": "ஒவ்வொரு 100 ரூபாய் செலவிலும் குறைந்தது 10 ரூபாயை நீங்களே போட வேண்டும். மீதியில் பெரும்பகுதி வங்கிக் கடனில் வரலாம்.",
+        "unit": "சதவீதம்",
+        "label": "நீங்கள் செலுத்தும் பங்கு"
+      }
+    }
+  },
+  "will_take_bank_loan": {
+    "ask": "Are you willing to take a bank loan for the rest of the cost?",
+    "help": "The scheme pays part of the cost as a subsidy. A bank loan usually covers the remainder.",
+    "label": "Willing to take a loan",
+    "i18n": {
+      "hi": {
+        "ask": "क्या आप बाकी खर्च के लिए बैंक से लोन लेने को तैयार हैं?",
+        "help": "योजना खर्च का कुछ हिस्सा सब्सिडी के रूप में देती है। बाकी आमतौर पर बैंक लोन से पूरा होता है।",
+        "label": "बैंक लोन लेने को तैयार"
+      },
+      "pa": {
+        "ask": "ਕੀ ਤੁਸੀਂ ਬਾਕੀ ਖ਼ਰਚੇ ਲਈ ਬੈਂਕ ਤੋਂ ਕਰਜ਼ਾ ਲੈਣ ਲਈ ਤਿਆਰ ਹੋ?",
+        "help": "ਸਕੀਮ ਖ਼ਰਚੇ ਦਾ ਕੁਝ ਹਿੱਸਾ ਸਬਸਿਡੀ ਵਜੋਂ ਦਿੰਦੀ ਹੈ। ਬਾਕੀ ਆਮ ਤੌਰ ਤੇ ਬੈਂਕ ਕਰਜ਼ੇ ਨਾਲ ਪੂਰਾ ਹੁੰਦਾ ਹੈ।",
+        "label": "ਬੈਂਕ ਕਰਜ਼ਾ ਲੈਣ ਲਈ ਤਿਆਰ"
+      },
+      "ta": {
+        "ask": "மீதிச் செலவுக்கு வங்கிக் கடன் வாங்கத் தயாரா?",
+        "help": "திட்டம் செலவின் ஒரு பகுதியை மானியமாகத் தருகிறது. மீதி பொதுவாக வங்கிக் கடனில் நிறைவடைகிறது.",
+        "label": "வங்கிக் கடன் வாங்கத் தயார்"
+      }
+    }
+  },
+  "has_bank_or_post_office_account": {
+    "ask": "Do you have your own bank or Post office account?",
+    "help": "The yearly fee is taken from this account. A joint or family member's account does not count.",
+    "label": "Has a bank or Post office account",
+    "i18n": {
+      "hi": {
+        "ask": "क्या आपका अपना बैंक या डाकघर (पोस्ट ऑफ़िस) खाता है?",
+        "help": "सालाना पैसा इसी खाते से कटता है। परिवार के किसी और का खाता नहीं चलेगा।",
+        "label": "बैंक या डाकघर खाता है"
+      },
+      "pa": {
+        "ask": "ਕੀ ਤੁਹਾਡਾ ਆਪਣਾ ਬੈਂਕ ਜਾਂ ਡਾਕਘਰ ਖਾਤਾ ਹੈ?",
+        "help": "ਸਾਲਾਨਾ ਪੈਸਾ ਇਸੇ ਖਾਤੇ ਵਿੱਚੋਂ ਕੱਟਿਆ ਜਾਂਦਾ ਹੈ। ਪਰਿਵਾਰ ਦੇ ਕਿਸੇ ਹੋਰ ਦਾ ਖਾਤਾ ਨਹੀਂ ਚੱਲੇਗਾ।",
+        "label": "ਬੈਂਕ ਜਾਂ ਡਾਕਘਰ ਖਾਤਾ ਹੈ"
+      },
+      "ta": {
+        "ask": "உங்களுக்குச் சொந்தமாக வங்கி அல்லது அஞ்சலக கணக்கு இருக்கிறதா?",
+        "help": "ஆண்டுக் கட்டணம் இந்தக் கணக்கிலிருந்து எடுக்கப்படும். குடும்பத்தினரின் கணக்கு செல்லாது.",
+        "label": "வங்கி அல்லது அஞ்சலக கணக்கு உள்ளது"
+      }
+    }
+  },
+  "consents_to_auto_debit": {
+    "ask": "Are you willing to let the bank take the yearly fee from your account automatically?",
+    "help": "This is called auto-debit. You sign a form at the bank once, and the fee is taken every year.",
+    "label": "Agrees to automatic fee payment",
+    "i18n": {
+      "hi": {
+        "ask": "क्या आप बैंक को हर साल का पैसा आपके खाते से अपने-आप काटने देंगे?",
+        "help": "इसे ऑटो-डेबिट कहते हैं। बैंक में एक बार फ़ॉर्म भरना होता है, फिर हर साल पैसा कट जाता है।",
+        "label": "अपने-आप पैसा कटने की सहमति"
+      },
+      "pa": {
+        "ask": "ਕੀ ਤੁਸੀਂ ਬੈਂਕ ਨੂੰ ਹਰ ਸਾਲ ਦਾ ਪੈਸਾ ਤੁਹਾਡੇ ਖਾਤੇ ਵਿੱਚੋਂ ਆਪਣੇ-ਆਪ ਕੱਟਣ ਦਿਓਗੇ?",
+        "help": "ਇਸਨੂੰ ਆਟੋ-ਡੈਬਿਟ ਕਹਿੰਦੇ ਹਨ। ਬੈਂਕ ਵਿੱਚ ਇੱਕ ਵਾਰ ਫ਼ਾਰਮ ਭਰਨਾ ਹੁੰਦਾ ਹੈ।",
+        "label": "ਆਪਣੇ-ਆਪ ਪੈਸਾ ਕੱਟਣ ਦੀ ਸਹਿਮਤੀ"
+      },
+      "ta": {
+        "ask": "ஆண்டுக் கட்டணத்தை உங்கள் கணக்கிலிருந்து வங்கி தானாக எடுக்க நீங்கள் சம்மதிக்கிறீர்களா?",
+        "help": "இது ஆட்டோ-டெபிட் எனப்படும். வங்கியில் ஒரு முறை படிவம் கொடுத்தால் போதும்.",
+        "label": "தானியங்கி கட்டணத்துக்குச் சம்மதம்"
+      }
+    }
+  },
+  "is_indian_citizen": {
+    "ask": "Are you a citizen of India?",
+    "label": "Indian citizen",
+    "i18n": {
+      "hi": {
+        "ask": "क्या आप भारत के नागरिक हैं?",
+        "label": "भारत के नागरिक"
+      },
+      "pa": {
+        "ask": "ਕੀ ਤੁਸੀਂ ਭਾਰਤ ਦੇ ਨਾਗਰਿਕ ਹੋ?",
+        "label": "ਭਾਰਤ ਦੇ ਨਾਗਰਿਕ"
+      },
+      "ta": {
+        "ask": "நீங்கள் இந்தியக் குடிமகனா?",
+        "label": "இந்தியக் குடிமகன்"
+      }
+    }
+  },
+  "has_savings_bank_account": {
+    "ask": "Do you have a savings account in a bank?",
+    "help": "The monthly payment is taken from this account.",
+    "label": "Has a savings bank account",
+    "i18n": {
+      "hi": {
+        "ask": "क्या आपका किसी बैंक में बचत (सेविंग्स) खाता है?",
+        "help": "हर महीने का पैसा इसी खाते से कटता है।",
+        "label": "बैंक में बचत खाता है"
+      },
+      "pa": {
+        "ask": "ਕੀ ਤੁਹਾਡਾ ਕਿਸੇ ਬੈਂਕ ਵਿੱਚ ਬੱਚਤ (ਸੇਵਿੰਗਜ਼) ਖਾਤਾ ਹੈ?",
+        "help": "ਹਰ ਮਹੀਨੇ ਦਾ ਪੈਸਾ ਇਸੇ ਖਾਤੇ ਵਿੱਚੋਂ ਕੱਟਿਆ ਜਾਂਦਾ ਹੈ।",
+        "label": "ਬੈਂਕ ਵਿੱਚ ਬੱਚਤ ਖਾਤਾ ਹੈ"
+      },
+      "ta": {
+        "ask": "உங்களுக்கு வங்கியில் சேமிப்புக் கணக்கு இருக்கிறதா?",
+        "help": "மாதத் தொகை இந்தக் கணக்கிலிருந்து எடுக்கப்படும்.",
+        "label": "வங்கி சேமிப்புக் கணக்கு உள்ளது"
+      }
+    }
+  },
+  "ever_paid_income_tax": {
+    "ask": "Have you ever paid income tax?",
+    "help": "Income tax is the tax on earnings that people with higher income file every year. Most farmers and daily workers do not pay it.",
+    "warn_if_yes": true,
+    "label": "Has paid income tax",
+    "i18n": {
+      "hi": {
+        "ask": "क्या आपने कभी इनकम टैक्स (आयकर) भरा है?",
+        "help": "इनकम टैक्स ज़्यादा कमाई वाले लोग हर साल भरते हैं। ज़्यादातर किसान और मज़दूर इसे नहीं भरते।",
+        "label": "इनकम टैक्स भरा है"
+      },
+      "pa": {
+        "ask": "ਕੀ ਤੁਸੀਂ ਕਦੇ ਇਨਕਮ ਟੈਕਸ (ਆਮਦਨ ਕਰ) ਭਰਿਆ ਹੈ?",
+        "help": "ਇਨਕਮ ਟੈਕਸ ਵੱਧ ਕਮਾਈ ਵਾਲੇ ਲੋਕ ਹਰ ਸਾਲ ਭਰਦੇ ਹਨ। ਜ਼ਿਆਦਾਤਰ ਕਿਸਾਨ ਅਤੇ ਮਜ਼ਦੂਰ ਇਹ ਨਹੀਂ ਭਰਦੇ।",
+        "label": "ਇਨਕਮ ਟੈਕਸ ਭਰਿਆ ਹੈ"
+      },
+      "ta": {
+        "ask": "நீங்கள் எப்போதாவது வருமான வரி கட்டியிருக்கிறீர்களா?",
+        "help": "அதிக வருமானம் உள்ளவர்கள் ஆண்டுதோறும் வருமான வரி கட்டுவார்கள். பெரும்பாலான விவசாயிகளும் தொழிலாளர்களும் கட்டுவதில்லை.",
+        "label": "வருமான வரி கட்டியுள்ளார்"
+      }
+    }
+  },
+  "paid_income_tax_last_year": {
+    "ask": "Did you pay income tax last year?",
+    "help": "Income tax is the tax on earnings that people with higher income file every year. Most farmers do not pay it.",
+    "warn_if_yes": true,
+    "label": "Paid income tax last year",
+    "i18n": {
+      "hi": {
+        "ask": "क्या आपने पिछले साल इनकम टैक्स (आयकर) भरा था?",
+        "help": "इनकम टैक्स ज़्यादा कमाई वाले लोग हर साल भरते हैं। ज़्यादातर किसान इसे नहीं भरते।",
+        "label": "पिछले साल इनकम टैक्स भरा"
+      },
+      "pa": {
+        "ask": "ਕੀ ਤੁਸੀਂ ਪਿਛਲੇ ਸਾਲ ਇਨਕਮ ਟੈਕਸ (ਆਮਦਨ ਕਰ) ਭਰਿਆ ਸੀ?",
+        "help": "ਇਨਕਮ ਟੈਕਸ ਵੱਧ ਕਮਾਈ ਵਾਲੇ ਲੋਕ ਹਰ ਸਾਲ ਭਰਦੇ ਹਨ। ਜ਼ਿਆਦਾਤਰ ਕਿਸਾਨ ਇਹ ਨਹੀਂ ਭਰਦੇ।",
+        "label": "ਪਿਛਲੇ ਸਾਲ ਇਨਕਮ ਟੈਕਸ ਭਰਿਆ"
+      },
+      "ta": {
+        "ask": "கடந்த ஆண்டு நீங்கள் வருமான வரி கட்டினீர்களா?",
+        "help": "அதிக வருமானம் உள்ளவர்கள் ஆண்டுதோறும் வருமான வரி கட்டுவார்கள். பெரும்பாலான விவசாயிகள் கட்டுவதில்லை.",
+        "label": "கடந்த ஆண்டு வருமான வரி கட்டினார்"
+      }
+    }
+  },
+  "owns_cultivable_land": {
+    "ask": "Do you own farmland in your name?",
+    "help": "The land must be in the government land records in your name. Land you only rent or farm for someone else does not count.",
+    "label": "Owns farmland",
+    "i18n": {
+      "hi": {
+        "ask": "क्या आपके नाम पर खेती की ज़मीन है?",
+        "help": "ज़मीन सरकारी रिकॉर्ड (खसरा/खतौनी) में आपके नाम होनी चाहिए। किराए या बटाई की ज़मीन नहीं गिनी जाती।",
+        "label": "खेती की ज़मीन है"
+      },
+      "pa": {
+        "ask": "ਕੀ ਤੁਹਾਡੇ ਨਾਂ 'ਤੇ ਖੇਤੀ ਵਾਲੀ ਜ਼ਮੀਨ ਹੈ?",
+        "help": "ਜ਼ਮੀਨ ਸਰਕਾਰੀ ਰਿਕਾਰਡ (ਜਮ੍ਹਾਂਬੰਦੀ) ਵਿੱਚ ਤੁਹਾਡੇ ਨਾਂ ਹੋਣੀ ਚਾਹੀਦੀ ਹੈ। ਠੇਕੇ ਵਾਲੀ ਜ਼ਮੀਨ ਨਹੀਂ ਗਿਣੀ ਜਾਂਦੀ।",
+        "label": "ਖੇਤੀ ਵਾਲੀ ਜ਼ਮੀਨ ਹੈ"
+      },
+      "ta": {
+        "ask": "உங்கள் பெயரில் விவசாய நிலம் இருக்கிறதா?",
+        "help": "நிலம் அரசு நிலப் பதிவேட்டில் உங்கள் பெயரில் இருக்க வேண்டும். குத்தகை நிலம் கணக்கில் வராது.",
+        "label": "விவசாய நிலம் உள்ளது"
+      }
+    }
+  },
+  "land_hectares": {
+    "ask": "How much farmland do you own, in hectares?",
+    "help": "1 hectare is about 2.5 acres. So 2 hectares is about 5 acres.",
+    "unit": "hectares",
+    "value": {
+      "min": 0
+    },
+    "label": "Land owned",
+    "i18n": {
+      "hi": {
+        "ask": "आपके पास कितनी खेती की ज़मीन है, हेक्टेयर में?",
+        "help": "1 हेक्टेयर लगभग 2.5 एकड़ होता है। यानी 2 हेक्टेयर लगभग 5 एकड़।",
+        "unit": "हेक्टेयर",
+        "label": "ज़मीन"
+      },
+      "pa": {
+        "ask": "ਤੁਹਾਡੇ ਕੋਲ ਕਿੰਨੀ ਖੇਤੀ ਵਾਲੀ ਜ਼ਮੀਨ ਹੈ, ਹੈਕਟੇਅਰ ਵਿੱਚ?",
+        "help": "1 ਹੈਕਟੇਅਰ ਲਗਭਗ 2.5 ਏਕੜ ਹੁੰਦਾ ਹੈ। ਯਾਨੀ 2 ਹੈਕਟੇਅਰ ਲਗਭਗ 5 ਏਕੜ।",
+        "unit": "ਹੈਕਟੇਅਰ",
+        "label": "ਜ਼ਮੀਨ"
+      },
+      "ta": {
+        "ask": "உங்களிடம் எத்தனை ஹெக்டேர் விவசாய நிலம் உள்ளது?",
+        "help": "1 ஹெக்டேர் என்பது சுமார் 2.5 ஏக்கர். அதாவது 2 ஹெக்டேர் சுமார் 5 ஏக்கர்.",
+        "unit": "ஹெக்டேர்",
+        "label": "நிலம்"
+      }
+    }
+  },
+  "in_other_pension_or_social_security_scheme": {
+    "ask": "Are you already in another pension fund, like NPS, PF (EPFO), ESIC, PM-SYM or PM-LVM?",
+    "help": "PF and ESIC are usually deducted from the salary of factory or office workers. NPS, PM-SYM and PM-LVM are other government pension plans.",
+    "warn_if_yes": true,
+    "label": "Already in another pension fund",
+    "i18n": {
+      "hi": {
+        "ask": "क्या आप पहले से किसी और पेंशन योजना में हैं, जैसे NPS, PF, ESIC, PM-SYM या PM-LVM?",
+        "help": "PF और ESIC आमतौर पर फ़ैक्टरी या दफ़्तर की तनख़्वाह से कटते हैं। NPS, PM-SYM और PM-LVM दूसरी सरकारी पेंशन योजनाएँ हैं।",
+        "label": "दूसरी पेंशन योजना में हैं"
+      },
+      "pa": {
+        "ask": "ਕੀ ਤੁਸੀਂ ਪਹਿਲਾਂ ਹੀ ਕਿਸੇ ਹੋਰ ਪੈਨਸ਼ਨ ਯੋਜਨਾ ਵਿੱਚ ਹੋ, ਜਿਵੇਂ NPS, PF, ESIC, PM-SYM ਜਾਂ PM-LVM?",
+        "help": "PF ਅਤੇ ESIC ਆਮ ਤੌਰ 'ਤੇ ਫ਼ੈਕਟਰੀ ਜਾਂ ਦਫ਼ਤਰ ਦੀ ਤਨਖ਼ਾਹ ਵਿੱਚੋਂ ਕੱਟੇ ਜਾਂਦੇ ਹਨ।",
+        "label": "ਹੋਰ ਪੈਨਸ਼ਨ ਯੋਜਨਾ ਵਿੱਚ ਹਨ"
+      },
+      "ta": {
+        "ask": "நீங்கள் ஏற்கனவே NPS, PF, ESIC, PM-SYM அல்லது PM-LVM போன்ற வேறு ஓய்வூதியத் திட்டத்தில் இருக்கிறீர்களா?",
+        "help": "PF, ESIC பொதுவாக தொழிற்சாலை அல்லது அலுவலகச் சம்பளத்திலிருந்து பிடிக்கப்படும்.",
+        "label": "வேறு ஓய்வூதியத் திட்டத்தில் உள்ளார்"
+      }
+    }
+  },
+  "is_institutional_landholder": {
+    "ask": "Is the land owned by a trust, company or organisation rather than a person?",
+    "warn_if_yes": true,
+    "label": "Land owned by an organisation",
+    "i18n": {
+      "hi": {
+        "ask": "क्या ज़मीन किसी व्यक्ति की जगह किसी ट्रस्ट, कंपनी या संस्था के नाम पर है?",
+        "label": "ज़मीन संस्था के नाम"
+      },
+      "pa": {
+        "ask": "ਕੀ ਜ਼ਮੀਨ ਕਿਸੇ ਵਿਅਕਤੀ ਦੀ ਥਾਂ ਕਿਸੇ ਟਰੱਸਟ, ਕੰਪਨੀ ਜਾਂ ਸੰਸਥਾ ਦੇ ਨਾਂ 'ਤੇ ਹੈ?",
+        "label": "ਜ਼ਮੀਨ ਸੰਸਥਾ ਦੇ ਨਾਂ"
+      },
+      "ta": {
+        "ask": "நிலம் ஒரு நபரின் பெயரில் இல்லாமல் அறக்கட்டளை, நிறுவனம் அல்லது அமைப்பின் பெயரில் உள்ளதா?",
+        "label": "நிலம் அமைப்பின் பெயரில்"
+      }
+    }
+  },
+  "holds_or_held_public_office": {
+    "ask": "Are you now, or were you ever, a minister, MP, MLA, mayor or district panchayat head?",
+    "help": "This also covers constitutional posts such as judges and governors. Village sarpanch is not in this list.",
+    "warn_if_yes": true,
+    "label": "Holds or held a high public post",
+    "i18n": {
+      "hi": {
+        "ask": "क्या आप अभी या पहले कभी मंत्री, सांसद, विधायक, मेयर या ज़िला पंचायत अध्यक्ष रहे हैं?",
+        "help": "इसमें जज, राज्यपाल जैसे संवैधानिक पद भी आते हैं। गाँव के सरपंच इसमें नहीं आते।",
+        "label": "बड़े सरकारी पद पर रहे"
+      },
+      "pa": {
+        "ask": "ਕੀ ਤੁਸੀਂ ਹੁਣ ਜਾਂ ਪਹਿਲਾਂ ਕਦੇ ਮੰਤਰੀ, ਸੰਸਦ ਮੈਂਬਰ, ਵਿਧਾਇਕ, ਮੇਅਰ ਜਾਂ ਜ਼ਿਲ੍ਹਾ ਪਰਿਸ਼ਦ ਚੇਅਰਮੈਨ ਰਹੇ ਹੋ?",
+        "help": "ਇਸ ਵਿੱਚ ਜੱਜ, ਰਾਜਪਾਲ ਵਰਗੇ ਸੰਵਿਧਾਨਕ ਅਹੁਦੇ ਵੀ ਆਉਂਦੇ ਹਨ। ਪਿੰਡ ਦਾ ਸਰਪੰਚ ਇਸ ਵਿੱਚ ਨਹੀਂ ਆਉਂਦਾ।",
+        "label": "ਵੱਡੇ ਸਰਕਾਰੀ ਅਹੁਦੇ 'ਤੇ ਰਹੇ"
+      },
+      "ta": {
+        "ask": "நீங்கள் இப்போது அல்லது முன்பு அமைச்சர், எம்.பி., எம்.எல்.ஏ., மேயர் அல்லது மாவட்ட ஊராட்சித் தலைவராக இருந்தீர்களா?",
+        "help": "நீதிபதி, ஆளுநர் போன்ற அரசியலமைப்புப் பதவிகளும் இதில் அடங்கும். கிராம ஊராட்சித் தலைவர் இதில் அடங்கமாட்டார்.",
+        "label": "உயர் அரசுப் பதவி வகித்தவர்"
+      }
+    }
+  },
+  "is_government_employee": {
+    "ask": "Do you work, or did you retire, as a government or public sector employee?",
+    "help": "Peons, helpers and other Group D or Class IV staff are not counted here, so answer No if that was your job.",
+    "warn_if_yes": true,
+    "label": "Government employee",
+    "i18n": {
+      "hi": {
+        "ask": "क्या आप सरकारी या सरकारी कंपनी के कर्मचारी हैं, या वहाँ से रिटायर हुए हैं?",
+        "help": "चपरासी, सहायक और दूसरे ग्रुप D या चतुर्थ श्रेणी कर्मचारी इसमें नहीं गिने जाते। ऐसा हो तो 'नहीं' चुनें।",
+        "label": "सरकारी कर्मचारी"
+      },
+      "pa": {
+        "ask": "ਕੀ ਤੁਸੀਂ ਸਰਕਾਰੀ ਜਾਂ ਸਰਕਾਰੀ ਕੰਪਨੀ ਦੇ ਮੁਲਾਜ਼ਮ ਹੋ, ਜਾਂ ਉੱਥੋਂ ਰਿਟਾਇਰ ਹੋਏ ਹੋ?",
+        "help": "ਚਪੜਾਸੀ, ਸਹਾਇਕ ਅਤੇ ਹੋਰ ਗਰੁੱਪ D ਜਾਂ ਚੌਥਾ ਦਰਜਾ ਮੁਲਾਜ਼ਮ ਇਸ ਵਿੱਚ ਨਹੀਂ ਗਿਣੇ ਜਾਂਦੇ। ਇਸ ਲਈ 'ਨਹੀਂ' ਚੁਣੋ।",
+        "label": "ਸਰਕਾਰੀ ਮੁਲਾਜ਼ਮ"
+      },
+      "ta": {
+        "ask": "நீங்கள் அரசு அல்லது பொதுத்துறை ஊழியரா, அல்லது அங்கிருந்து ஓய்வு பெற்றவரா?",
+        "help": "உதவியாளர்கள் போன்ற குரூப் D / நான்காம் நிலை ஊழியர்கள் இதில் சேர்க்கப்படமாட்டார்கள். அப்படியானால் 'இல்லை' எனச் சொல்லுங்கள்.",
+        "label": "அரசு ஊழியர்"
+      }
+    }
+  },
+  "is_practising_professional": {
+    "ask": "Do you work as a registered doctor, engineer, lawyer, chartered accountant or architect?",
+    "warn_if_yes": true,
+    "label": "Practising professional",
+    "i18n": {
+      "hi": {
+        "ask": "क्या आप रजिस्टर्ड डॉक्टर, इंजीनियर, वकील, चार्टर्ड अकाउंटेंट या आर्किटेक्ट के रूप में काम करते हैं?",
+        "label": "डॉक्टर/वकील जैसा पेशा"
+      },
+      "pa": {
+        "ask": "ਕੀ ਤੁਸੀਂ ਰਜਿਸਟਰਡ ਡਾਕਟਰ, ਇੰਜੀਨੀਅਰ, ਵਕੀਲ, ਚਾਰਟਰਡ ਅਕਾਊਂਟੈਂਟ ਜਾਂ ਆਰਕੀਟੈਕਟ ਵਜੋਂ ਕੰਮ ਕਰਦੇ ਹੋ?",
+        "label": "ਡਾਕਟਰ/ਵਕੀਲ ਵਰਗਾ ਪੇਸ਼ਾ"
+      },
+      "ta": {
+        "ask": "நீங்கள் பதிவுசெய்த மருத்துவர், பொறியாளர், வழக்கறிஞர், பட்டயக் கணக்காளர் அல்லது கட்டடக் கலைஞராகப் பணிபுரிகிறீர்களா?",
+        "label": "மருத்துவர்/வழக்கறிஞர் போன்ற தொழில்"
+      }
+    }
+  },
+  "is_street_vendor": {
+    "ask": "Do you sell things or services on the street, footpath or market for a living?",
+    "help": "For example: a vegetable or fruit cart, tea or food stall, cobbler, barber, or selling while moving from place to place.",
+    "label": "Street vendor",
+    "i18n": {
+      "hi": {
+        "ask": "क्या आप सड़क, फ़ुटपाथ या बाज़ार में सामान या सेवा बेचकर कमाते हैं?",
+        "help": "जैसे: सब्ज़ी या फल का ठेला, चाय या खाने की दुकान, मोची, नाई, या घूम-घूमकर बेचना।",
+        "label": "रेहड़ी-पटरी वाले"
+      },
+      "pa": {
+        "ask": "ਕੀ ਤੁਸੀਂ ਸੜਕ, ਫੁੱਟਪਾਥ ਜਾਂ ਬਾਜ਼ਾਰ ਵਿੱਚ ਸਮਾਨ ਜਾਂ ਸੇਵਾ ਵੇਚ ਕੇ ਕਮਾਉਂਦੇ ਹੋ?",
+        "help": "ਜਿਵੇਂ: ਸਬਜ਼ੀ ਜਾਂ ਫਲ ਦੀ ਰੇਹੜੀ, ਚਾਹ ਜਾਂ ਖਾਣੇ ਦੀ ਦੁਕਾਨ, ਮੋਚੀ, ਨਾਈ, ਜਾਂ ਘੁੰਮ-ਫਿਰ ਕੇ ਵੇਚਣਾ।",
+        "label": "ਰੇਹੜੀ-ਫੜ੍ਹੀ ਵਾਲੇ"
+      },
+      "ta": {
+        "ask": "தெரு, நடைபாதை அல்லது சந்தையில் பொருட்கள் அல்லது சேவைகளை விற்று வாழ்கிறீர்களா?",
+        "help": "உதாரணம்: காய்கறி அல்லது பழ வண்டி, டீ அல்லது உணவுக் கடை, செருப்புத் தைப்பவர், முடி திருத்துபவர், அல்லது சுற்றி விற்பது.",
+        "label": "தெருவோர வியாபாரி"
+      }
+    }
+  },
+  "vends_in_town_or_peri_urban": {
+    "ask": "Do you sell in a town or city, or in an area next to one?",
+    "help": "This scheme is for towns and the areas around them, not for villages far from a town.",
+    "label": "Sells in a town or near one",
+    "i18n": {
+      "hi": {
+        "ask": "क्या आप किसी शहर या कस्बे में, या उसके पास के इलाक़े में बेचते हैं?",
+        "help": "यह योजना शहरों-कस्बों और उनके आसपास के इलाक़ों के लिए है, दूर के गाँवों के लिए नहीं।",
+        "label": "शहर या पास में बेचते हैं"
+      },
+      "pa": {
+        "ask": "ਕੀ ਤੁਸੀਂ ਕਿਸੇ ਸ਼ਹਿਰ ਜਾਂ ਕਸਬੇ ਵਿੱਚ, ਜਾਂ ਉਸਦੇ ਨੇੜਲੇ ਇਲਾਕੇ ਵਿੱਚ ਵੇਚਦੇ ਹੋ?",
+        "help": "ਇਹ ਯੋਜਨਾ ਸ਼ਹਿਰਾਂ-ਕਸਬਿਆਂ ਅਤੇ ਉਨ੍ਹਾਂ ਦੇ ਆਲੇ-ਦੁਆਲੇ ਲਈ ਹੈ, ਦੂਰ ਦੇ ਪਿੰਡਾਂ ਲਈ ਨਹੀਂ।",
+        "label": "ਸ਼ਹਿਰ ਜਾਂ ਨੇੜੇ ਵੇਚਦੇ ਹਨ"
+      },
+      "ta": {
+        "ask": "நகரம் அல்லது சிறு நகரத்தில், அல்லது அதன் அருகில் விற்கிறீர்களா?",
+        "help": "இந்தத் திட்டம் நகரங்களுக்கும் அவற்றின் சுற்றுப்புறங்களுக்கும் உரியது, தொலைதூர கிராமங்களுக்கு அல்ல.",
+        "label": "நகரத்தில் அல்லது அருகில் விற்பவர்"
+      }
+    }
+  },
+  "household_is_bpl": {
+    "ask": "Is your household poor, below the poverty line (BPL)?",
+    "help": "Even if your name is not on the BPL list, you should not be left out. The panchayat can check your case.",
+    "label": "Poor (BPL) household",
+    "i18n": {
+      "hi": {
+        "ask": "क्या आपका परिवार ग़रीब है, यानी गरीबी रेखा से नीचे (BPL)?",
+        "help": "अगर आपका नाम BPL सूची में नहीं है, तब भी आपको छोड़ा नहीं जाना चाहिए। पंचायत आपका मामला जाँच सकती है।",
+        "label": "ग़रीब (BPL) परिवार"
+      },
+      "pa": {
+        "ask": "ਕੀ ਤੁਹਾਡਾ ਪਰਿਵਾਰ ਗ਼ਰੀਬ ਹੈ, ਯਾਨੀ ਗ਼ਰੀਬੀ ਰੇਖਾ ਤੋਂ ਹੇਠਾਂ (BPL)?",
+        "help": "ਜੇ ਤੁਹਾਡਾ ਨਾਂ BPL ਸੂਚੀ ਵਿੱਚ ਨਹੀਂ ਹੈ, ਤਾਂ ਵੀ ਤੁਹਾਨੂੰ ਛੱਡਿਆ ਨਹੀਂ ਜਾਣਾ ਚਾਹੀਦਾ। ਪੰਚਾਇਤ ਤੁਹਾਡਾ ਮਾਮਲਾ ਜਾਂਚ ਸਕਦੀ ਹੈ।",
+        "label": "ਗ਼ਰੀਬ (BPL) ਪਰਿਵਾਰ"
+      },
+      "ta": {
+        "ask": "உங்கள் குடும்பம் வறுமைக் கோட்டுக்குக் கீழே (BPL) உள்ளதா?",
+        "help": "உங்கள் பெயர் BPL பட்டியலில் இல்லாவிட்டாலும் நீங்கள் விடுபடக்கூடாது. ஊராட்சி உங்கள் நிலையைச் சரிபார்க்கலாம்.",
+        "label": "வறுமைக் கோட்டுக்குக் கீழ் குடும்பம்"
+      }
+    }
+  },
+  "is_woman": {
+    "ask": "Is the person applying a woman?",
+    "help": "Some schemes, like the free gas connection, are given only in a woman's name.",
+    "label": "Woman",
+    "i18n": {
+      "hi": {
+        "ask": "क्या आवेदन करने वाली एक महिला हैं?",
+        "help": "कुछ योजनाएँ, जैसे मुफ़्त गैस कनेक्शन, सिर्फ़ महिला के नाम पर मिलती हैं।",
+        "label": "महिला"
+      },
+      "pa": {
+        "ask": "ਕੀ ਅਰਜ਼ੀ ਦੇਣ ਵਾਲੀ ਇੱਕ ਔਰਤ ਹੈ?",
+        "help": "ਕੁਝ ਯੋਜਨਾਵਾਂ, ਜਿਵੇਂ ਮੁਫ਼ਤ ਗੈਸ ਕੁਨੈਕਸ਼ਨ, ਸਿਰਫ਼ ਔਰਤ ਦੇ ਨਾਂ 'ਤੇ ਮਿਲਦੀਆਂ ਹਨ।",
+        "label": "ਔਰਤ"
+      },
+      "ta": {
+        "ask": "விண்ணப்பிப்பவர் ஒரு பெண்ணா?",
+        "help": "இலவச எரிவாயு இணைப்பு போன்ற சில திட்டங்கள் பெண்ணின் பெயரில் மட்டுமே வழங்கப்படும்.",
+        "label": "பெண்"
+      }
+    }
+  },
+  "household_has_lpg_or_png": {
+    "ask": "Does anyone in your home already have a gas cylinder connection or piped gas?",
+    "help": "Home here means everyone who lives together and cooks in one kitchen. A connection you had before also counts.",
+    "warn_if_yes": true,
+    "label": "Home already has gas",
+    "i18n": {
+      "hi": {
+        "ask": "क्या आपके घर में किसी के पास पहले से गैस सिलेंडर कनेक्शन या पाइप वाली गैस है?",
+        "help": "घर यानी वे सब लोग जो साथ रहते हैं और एक ही रसोई में खाना बनाते हैं। पहले रहा कनेक्शन भी गिना जाता है।",
+        "label": "घर में पहले से गैस है"
+      },
+      "pa": {
+        "ask": "ਕੀ ਤੁਹਾਡੇ ਘਰ ਵਿੱਚ ਕਿਸੇ ਕੋਲ ਪਹਿਲਾਂ ਹੀ ਗੈਸ ਸਿਲੰਡਰ ਕੁਨੈਕਸ਼ਨ ਜਾਂ ਪਾਈਪ ਵਾਲੀ ਗੈਸ ਹੈ?",
+        "help": "ਘਰ ਯਾਨੀ ਉਹ ਸਾਰੇ ਜੋ ਇਕੱਠੇ ਰਹਿੰਦੇ ਹਨ ਅਤੇ ਇੱਕੋ ਰਸੋਈ ਵਿੱਚ ਖਾਣਾ ਬਣਾਉਂਦੇ ਹਨ। ਪਹਿਲਾਂ ਵਾਲਾ ਕੁਨੈਕਸ਼ਨ ਵੀ ਗਿਣਿਆ ਜਾਂਦਾ ਹੈ।",
+        "label": "ਘਰ ਵਿੱਚ ਪਹਿਲਾਂ ਹੀ ਗੈਸ ਹੈ"
+      },
+      "ta": {
+        "ask": "உங்கள் வீட்டில் யாரிடமாவது ஏற்கனவே எரிவாயு சிலிண்டர் இணைப்பு அல்லது குழாய் எரிவாயு உள்ளதா?",
+        "help": "வீடு என்றால் ஒன்றாக வாழ்ந்து ஒரே சமையலறையில் சமைக்கும் அனைவரும். முன்பு இருந்த இணைப்பும் கணக்கில் வரும்.",
+        "label": "வீட்டில் ஏற்கனவே எரிவாயு உள்ளது"
+      }
+    }
+  },
+  "will_give_deprivation_declaration": {
+    "ask": "Will you fill in a form saying your household is poor, and let officials check it?",
+    "help": "This is called the Deprivation Declaration. Officials may visit your home to check it.",
+    "label": "Will give the poverty declaration",
+    "i18n": {
+      "hi": {
+        "ask": "क्या आप अपने परिवार के ग़रीब होने का फ़ॉर्म भरेंगी, और अधिकारियों को उसकी जाँच करने देंगी?",
+        "help": "इसे वंचना घोषणा (Deprivation Declaration) कहते हैं। अधिकारी जाँच के लिए घर आ सकते हैं।",
+        "label": "ग़रीबी घोषणा देंगी"
+      },
+      "pa": {
+        "ask": "ਕੀ ਤੁਸੀਂ ਆਪਣੇ ਪਰਿਵਾਰ ਦੇ ਗ਼ਰੀਬ ਹੋਣ ਦਾ ਫ਼ਾਰਮ ਭਰੋਗੇ, ਅਤੇ ਅਧਿਕਾਰੀਆਂ ਨੂੰ ਉਸਦੀ ਜਾਂਚ ਕਰਨ ਦਿਓਗੇ?",
+        "help": "ਇਸਨੂੰ ਡਿਪ੍ਰਾਈਵੇਸ਼ਨ ਡੈਕਲਰੇਸ਼ਨ ਕਹਿੰਦੇ ਹਨ। ਅਧਿਕਾਰੀ ਜਾਂਚ ਲਈ ਘਰ ਆ ਸਕਦੇ ਹਨ।",
+        "label": "ਗ਼ਰੀਬੀ ਘੋਸ਼ਣਾ ਦੇਣਗੇ"
+      },
+      "ta": {
+        "ask": "உங்கள் குடும்பம் வறுமையில் உள்ளது என்ற படிவத்தை நிரப்பி, அதிகாரிகள் சரிபார்க்க அனுமதிப்பீர்களா?",
+        "help": "இது வறுமை அறிவிப்பு (Deprivation Declaration) எனப்படும். அதிகாரிகள் சரிபார்க்க வீட்டுக்கு வரலாம்.",
+        "label": "வறுமை அறிவிப்பு தருவார்"
+      }
+    }
+  }
+}
