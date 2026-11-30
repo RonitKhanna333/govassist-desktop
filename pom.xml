@@ -44,13 +44,12 @@
       <version>5.10.2</version>
       <scope>test</scope>
     </dependency>
-    <!-- Tests only: the DAOs are exercised against H2 in PostgreSQL mode so
-         the suite needs no database server. The app itself uses Supabase Postgres. -->
+    <!-- Local mode (no GOVASSIST_DB_URL) and the test suite: an embedded
+         database in PostgreSQL mode. Supabase is used when the URL is set. -->
     <dependency>
       <groupId>com.h2database</groupId>
       <artifactId>h2</artifactId>
       <version>2.2.224</version>
-      <scope>test</scope>
     </dependency>
   </dependencies>
 

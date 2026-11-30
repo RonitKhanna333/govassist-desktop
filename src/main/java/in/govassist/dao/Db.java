@@ -13,14 +13,19 @@ import java.sql.Statement;
  * Connection settings come from the environment, never from the repo:
  * GOVASSIST_DB_URL (a Supabase Postgres JDBC URL), GOVASSIST_DB_USER and
  * GOVASSIST_DB_PASSWORD. See README for the exact URL to copy from Supabase.
+ * Without GOVASSIST_DB_URL the app uses a local database file instead.
  */
 public final class Db {
     private Db() {}
 
+    static final String LOCAL_URL = "jdbc:h2:file:~/.govassist/govassist;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE";
+
     public static ConnectionFactory fromEnvironment() {
         String url = System.getenv("GOVASSIST_DB_URL");
         if (url == null || url.isBlank()) {
-            throw new DataAccessException("GOVASSIST_DB_URL is not set.", null);
+            // Local mode: a database file in the user's home folder, so the app runs with no setup.
+            url = LOCAL_URL;
+            System.err.println("GovAssist: GOVASSIST_DB_URL not set, using the local database in ~/.govassist");
         }
         HikariConfig config = new HikariConfig();
         config.setJdbcUrl(url.trim());

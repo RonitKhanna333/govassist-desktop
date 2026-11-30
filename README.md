@@ -26,7 +26,9 @@ The chatbot never decides eligibility; the rule engine does.
 ## Run it
 
 1. Install a JDK (17 or newer) and Maven.
-2. **Database (Supabase Postgres).** In the Supabase dashboard open
+2. **Database.** With nothing set, the app uses a local database file in
+   `~/.govassist` (no setup; data stays on this computer). To use
+   **Supabase Postgres** instead, in the Supabase dashboard open
    *Connect*, choose the **Session pooler** connection, and build a JDBC URL
    from it (the direct connection needs IPv6, which many networks lack):
 
