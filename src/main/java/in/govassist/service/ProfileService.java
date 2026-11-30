@@ -47,9 +47,14 @@ public final class ProfileService {
     public Map<String, Object> answers(long id) { return profiles.loadAnswers(id); }
 
     public void saveAnswers(long id, Map<String, Object> answers) {
+        profiles.replaceAnswers(id, validate(answers));
+    }
+
+    /** The answers if every one is a well-formed reply to a known question; otherwise IllegalArgumentException. */
+    public Map<String, Object> validate(Map<String, Object> answers) {
         Map<String, Object> checked = new LinkedHashMap<>();
         answers.forEach((name, value) -> checked.put(name, validate(name, value)));
-        profiles.replaceAnswers(id, checked);
+        return checked;
     }
 
     private Object validate(String name, Object value) {
