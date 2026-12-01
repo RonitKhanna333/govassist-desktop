@@ -26,6 +26,14 @@ public final class CheckController {
             if (p == null) view.showResults(List.of());
             else check();
         }));
+        // Answers saved elsewhere (a phone call) show up here too.
+        state.answersSaved.addListener((o, a, b) -> Dialogs.guard(() -> {
+            Profile p = state.person.get();
+            if (p != null) {
+                view.setAnswers(profiles.answers(p.id()));
+                check();
+            }
+        }));
         view.checkButton().setOnAction(e -> Dialogs.guard(this::check));
         view.saveButton().setOnAction(e -> Dialogs.guard(this::save));
         view.clearButton().setOnAction(e -> {

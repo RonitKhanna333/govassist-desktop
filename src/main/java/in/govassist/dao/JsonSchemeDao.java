@@ -94,7 +94,8 @@ public final class JsonSchemeDao implements SchemeDao {
                     a.path("help").asText(null), a.path("unit").asText(null), kind,
                     value.hasNonNull("min") ? value.get("min").asDouble() : null,
                     value.hasNonNull("max") ? value.get("max").asDouble() : null,
-                    value.path("integer").asBoolean(false), a.path("affirmative_is").asText(null)));
+                    value.path("integer").asBoolean(false), a.path("affirmative_is").asText(null),
+                    a.path("i18n").path("hi").path("ask").asText(null)));
         }
         return List.copyOf(specs);
     }

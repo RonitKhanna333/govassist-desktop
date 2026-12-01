@@ -17,6 +17,7 @@ DAO + Service layer. No Spring, no web technologies.
 | **Schemes** | Search and browse 9 schemes: the questions that decide each one, and every official clause with its verbatim quote, page and source link. |
 | **Check eligibility** | Answer Yes / No / Don't know. Results appear as a board (Eligible, Needs answers, Not eligible) with a card per scheme; click a card for the exact rules behind it. Save answers per person. |
 | **Ask** | A chatbot over all 9 schemes. It answers only from the official clauses and shows the rules it used; if they do not cover the question it says so instead of guessing. |
+| **Phone call** | GovAssist calls the current person (English or Hindi) and asks the questions they haven't answered yet. After the call, the transcript is fetched, each answer is matched to its question and read without AI (Hindi number words included), and clear answers are saved. "Don't know" is not saved. |
 | **Family** | Add household heads and family members; double-click someone to make them the current person. |
 
 "Don't know" is never treated as "no": an unanswered question keeps the
@@ -52,7 +53,21 @@ The chatbot never decides eligibility; the rule engine does.
    $env:GROQ_API_KEY = "<your Groq key>"
    ```
 
-4. Start the app:
+4. **Phone calls (optional).** Set your Bland AI key; without it the Phone
+   call page explains how to turn calling on. Calls are billed per minute to
+   that Bland account. `BLAND_VOICE` (a voice id) and `BLAND_MAX_MINUTES`
+   (default 4) are optional.
+
+   ```powershell
+   $env:BLAND_API_KEY = "<your Bland key>"
+   ```
+
+   A desktop app has no public address for Bland to call back, so the agent
+   cannot read the verdict out at the end of the call; it says the answers are
+   saved and the results are in the app. The page checks a call in progress
+   every 20 seconds.
+
+5. Start the app:
 
    ```powershell
    mvn javafx:run
@@ -102,6 +117,8 @@ mvn test
 - `ParityTest`: the Java engine must match the Python engine on all 720 cases.
 - `ProfileServiceTest`: validation, transactions, family rules, cascading delete and account isolation.
 - `AuthServiceTest`: sign-up, sign-in, salted hashes, identical errors for wrong email and wrong password.
+- `SpokenAnswerTest`: the Java port of the web app's answer parser (Hindi number words, hedges, questions).
+- `CallServiceTest`: phone numbers, the call script, one call at a time, and a real Hindi call transcript turned into saved answers (with a fake Bland client: no call is placed).
 - `ChatServiceTest`: uncited or invented-clause answers become "not found". `-Dchat.live=true` adds one real Groq call.
 - `UiSnapshotTest`: optional, renders every page to PNG (`mvn test -Dtest=UiSnapshotTest -Dui.snapshot=target/ui`).
 
@@ -110,6 +127,7 @@ Database tests run on H2 in PostgreSQL mode, so no server is needed.
 ## Limits
 
 - The rules are quoted from official documents but a person has not reviewed all of them yet; the sidebar says so. Where the source states no rule, none is included.
-- English only. Not included from the web version: phone calls and Hindi.
+- The app's screens are English only; phone calls can be in Hindi.
+- Phone calls have not been placed from the desktop app yet: they are tested with a recorded transcript and a fake Bland client.
 - Database calls other than sign-in run on the UI thread; on a slow connection the window can pause briefly.
 - Not yet run against a live Supabase database: the SQL is tested on H2 in PostgreSQL mode.

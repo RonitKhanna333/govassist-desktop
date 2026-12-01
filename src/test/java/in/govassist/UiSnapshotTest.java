@@ -61,6 +61,9 @@ class UiSnapshotTest {
                 + "PM-KMY for small farmers (Rs. 3000 a month after 60).\", \"used\": [\"apy/apy-pension-amount\", "
                 + "\"pm-kmy/pmkmy-pension\"]}", schemes);
 
+        CallServiceTest.FakeVoice voice = new CallServiceTest.FakeVoice();
+        in.govassist.service.CallService calls = new in.govassist.service.CallService(voice,
+                new in.govassist.dao.CallDao(cf), profiles, schemes, 4);
         Profile ramesh = profiles.create("Ramesh");
         profiles.addFamilyMember(ramesh.id(), "Sita", "spouse");
         Map<String, Object> answers = new LinkedHashMap<>();
@@ -90,7 +93,7 @@ class UiSnapshotTest {
         snapshot(scene[0].getRoot(), new File(out, "b-sign-up.png"));
 
         onFx(() -> {
-            root[0] = new MainController(user, eligibility, profiles, chat, u -> { }, () -> { }).view();
+            root[0] = new MainController(user, eligibility, profiles, chat, calls, u -> { }, () -> { }).view();
             scene[0].setRoot(root[0]);
         });
         Thread.sleep(500);
@@ -130,6 +133,17 @@ class UiSnapshotTest {
         });
         Thread.sleep(1200);
         snapshot(root[0], new File(out, "4-ask.png"));
+
+        calls.placeCall(ramesh.id(), "Ramesh", "9599773843", "hi");
+        voice.state = new in.govassist.dao.VoiceClient.CallState(true, true, "completed", java.util.List.of(
+                new in.govassist.dao.VoiceClient.Line("assistant", "नमस्ते, मैं GovAssist से बात कर रहा हूँ। क्या अभी समय ठीक है?"),
+                new in.govassist.dao.VoiceClient.Line("user", "हां सही है."),
+                new in.govassist.dao.VoiceClient.Line("assistant", "क्या आपका किसी बैंक में बचत (सेविंग्स) खाता है?"),
+                new in.govassist.dao.VoiceClient.Line("user", "हां,")));
+        calls.sync(ramesh.id());
+        onFx(() -> nav(root[0], "Phone call"));
+        Thread.sleep(700);
+        snapshot(root[0], new File(out, "6-call.png"));
 
         onFx(() -> nav(root[0], "Family"));
         Thread.sleep(500);

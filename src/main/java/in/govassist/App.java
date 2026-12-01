@@ -2,6 +2,8 @@ package in.govassist;
 
 import in.govassist.controller.AuthController;
 import in.govassist.controller.MainController;
+import in.govassist.dao.BlandVoiceClient;
+import in.govassist.dao.CallDao;
 import in.govassist.dao.ConnectionFactory;
 import in.govassist.dao.DataAccessException;
 import in.govassist.dao.Db;
@@ -11,6 +13,7 @@ import in.govassist.dao.JdbcUserDao;
 import in.govassist.dao.JsonSchemeDao;
 import in.govassist.model.User;
 import in.govassist.service.AuthService;
+import in.govassist.service.CallService;
 import in.govassist.service.ChatService;
 import in.govassist.service.EligibilityService;
 import in.govassist.service.ProfileService;
@@ -61,8 +64,22 @@ public class App extends Application {
 
     private void showMain(User user) {
         ProfileService profiles = new ProfileService(new JdbcProfileDao(connections), schemes, user.id());
-        scene.setRoot(new MainController(user, new EligibilityService(schemes), profiles, chat,
+        scene.setRoot(new MainController(user, new EligibilityService(schemes), profiles, chat, calls(profiles),
                 getHostServices()::showDocument, this::showSignIn).view());
+    }
+
+    /** Calling is optional: without BLAND_API_KEY the Phone call page explains how to turn it on. */
+    private CallService calls(ProfileService profiles) {
+        String key = System.getenv("BLAND_API_KEY");
+        if (key == null || key.isBlank()) return null;
+        int minutes = 4;
+        try {
+            minutes = Math.max(1, Math.min(10, Integer.parseInt(System.getenv().getOrDefault("BLAND_MAX_MINUTES", "4"))));
+        } catch (NumberFormatException ignored) {
+            // keep the default
+        }
+        return new CallService(new BlandVoiceClient(key.trim(), System.getenv("BLAND_VOICE")), new CallDao(connections),
+                profiles, schemes, minutes);
     }
 
     /** The chatbot is optional: without GROQ_API_KEY the Ask page explains how to turn it on. */

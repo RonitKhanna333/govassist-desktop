@@ -2,9 +2,11 @@ package in.govassist.controller;
 
 import in.govassist.model.Profile;
 import in.govassist.model.User;
+import in.govassist.service.CallService;
 import in.govassist.service.ChatService;
 import in.govassist.service.EligibilityService;
 import in.govassist.service.ProfileService;
+import in.govassist.view.CallView;
 import in.govassist.view.ChatView;
 import in.govassist.view.CheckView;
 import in.govassist.view.DashboardView;
@@ -39,18 +41,21 @@ public final class MainController {
     private final StackPane content = new StackPane();
 
     /** chat is null when GROQ_API_KEY is not set; the Ask page then explains how to turn it on. */
+    /** calls is null when BLAND_API_KEY is not set; the Phone call page then explains how to turn it on. */
     public MainController(User user, EligibilityService eligibility, ProfileService profiles, ChatService chat,
-                          Consumer<String> openUrl, Runnable signOut) {
+                          CallService calls, Consumer<String> openUrl, Runnable signOut) {
         AppState state = new AppState();
         DashboardView dashboard = new DashboardView();
         SchemesView schemes = new SchemesView(openUrl);
         CheckView check = new CheckView(eligibility.questions(), openUrl);
         ChatView ask = new ChatView(chat != null, openUrl);
         FamilyView family = new FamilyView(state.people);
+        CallView phone = new CallView(calls != null);
         new SchemesController(schemes, eligibility);
         new CheckController(check, eligibility, profiles, state);
         new ChatController(ask, chat);
         new FamilyController(family, profiles, state);
+        new CallController(phone, calls, state, eligibility.questions());
         new DashboardController(dashboard, eligibility, profiles, state, () -> navigate("Check eligibility"));
 
         Map<String, Page> pages = new LinkedHashMap<>();
@@ -59,6 +64,8 @@ public final class MainController {
         pages.put("Check eligibility", new Page("Check eligibility",
                 "Answer what you know. Each verdict shows the exact rule it rests on.", Icons.CHECK, check));
         pages.put("Ask", new Page("Ask about any scheme", "Answers come only from the official rules", Icons.CHAT, ask));
+        pages.put("Phone call", new Page("Phone call", "Answer the questions on a call instead of typing",
+                Icons.PHONE, phone));
         pages.put("Family", new Page("Family", "People and family members, saved in the database", Icons.PEOPLE, family));
 
         root.setLeft(sidebar(pages, state, user, signOut));
