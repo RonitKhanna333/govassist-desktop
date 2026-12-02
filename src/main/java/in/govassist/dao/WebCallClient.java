@@ -55,7 +55,7 @@ public final class WebCallClient implements VoiceClient {
         if (token == null) {
             ObjectNode body = JSON.createObjectNode();
             body.put("phone", phone);
-            body.put("scheme", "pmsby");
+            body.put("scheme", "all");   // the general eligibility interview, not one scheme
             body.put("locale", language);
             body.put("consent", true);   // the user ticked the consent box before this runs
             String id = send(HttpRequest.newBuilder(URI.create(base + "/voice/call"))
