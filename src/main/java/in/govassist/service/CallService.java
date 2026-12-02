@@ -43,6 +43,14 @@ public final class CallService {
         throw new IllegalArgumentException("Enter a 10-digit Indian mobile number.");
     }
 
+    public boolean needsSignIn() { return voice.needsSignIn(); }
+
+    /** Signs in to the calling provider (the GovAssist website account). */
+    public void signIn(String rawPhone, String password) {
+        if (password == null || password.isEmpty()) throw new IllegalArgumentException("Enter your GovAssist website password.");
+        voice.signIn(normalizePhone(rawPhone), password);
+    }
+
     /** The questions a call for this person would ask now. */
     public List<AttributeSpec> pendingQuestions(long profileId) {
         Map<String, Object> answered = profiles.answers(profileId);
@@ -84,13 +92,15 @@ public final class CallService {
                 calls.complete(c.id(), "not_answered", transcript, Map.of(), Map.of());
                 continue;
             }
-            Map<String, String> heard = matchByQuestion(state.transcript(), c.language());
+            boolean parsed = state.answers() != null;   // the website already read the call
+            Map<String, String> heard = parsed ? state.heard() : matchByQuestion(state.transcript(), c.language());
             Map<String, Object> values = new LinkedHashMap<>();
-            for (Map.Entry<String, String> e : heard.entrySet()) {
-                Object v = read(spec(e.getKey()), e.getValue());
+            for (String attribute : parsed ? state.answers().keySet() : heard.keySet()) {
+                if (questions.stream().noneMatch(q -> q.name().equals(attribute))) continue;   // not a question in this app
+                Object v = parsed ? state.answers().get(attribute) : read(spec(attribute), heard.get(attribute));
                 if (v == null) continue;
                 try {
-                    values.putAll(profiles.validate(Map.of(e.getKey(), v)));   // drop what fails validation, keep the rest
+                    values.putAll(profiles.validate(Map.of(attribute, v)));   // drop what fails validation, keep the rest
                 } catch (IllegalArgumentException ignored) {
                     // out of range (e.g. a misheard age of 250): left unsaved, shown as heard
                 }

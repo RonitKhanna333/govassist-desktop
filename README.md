@@ -53,19 +53,21 @@ The chatbot never decides eligibility; the rule engine does.
    $env:GROQ_API_KEY = "<your Groq key>"
    ```
 
-4. **Phone calls (optional).** Set your Bland AI key; without it the Phone
-   call page explains how to turn calling on. Calls are billed per minute to
-   that Bland account. `BLAND_VOICE` (a voice id) and `BLAND_MAX_MINUTES`
-   (default 4) are optional.
+4. **Phone calls.** By default the app uses the calling backend of the deployed
+   GovAssist web API (`https://govassist-api-ronit-khannas-projects.vercel.app`,
+   override with `GOVASSIST_API_URL`). On the Phone call page, enter the phone
+   number and password of your GovAssist **website** account: the app signs in
+   (`POST /auth/login`), requests the call (`POST /account/callback`) and reads
+   the result from `GET /account/dashboard`. The website holds the Bland key,
+   writes the script, answers scheme questions mid-call, reads the verdict out
+   and parses the answers; the desktop app validates those answers and saves
+   them for the current person. The website calls the number on that account.
 
-   ```powershell
-   $env:BLAND_API_KEY = "<your Bland key>"
-   ```
-
-   A desktop app has no public address for Bland to call back, so the agent
-   cannot read the verdict out at the end of the call; it says the answers are
-   saved and the results are in the app. The page checks a call in progress
-   every 20 seconds.
+   To call Bland directly instead (no website), set `BLAND_API_KEY`;
+   `BLAND_VOICE` and `BLAND_MAX_MINUTES` (default 4) are optional. In that mode
+   the agent cannot read the verdict out, because a desktop app has no public
+   address for Bland to call back. Either way the page checks a call in
+   progress every 20 seconds.
 
 5. Start the app:
 
@@ -128,6 +130,6 @@ Database tests run on H2 in PostgreSQL mode, so no server is needed.
 
 - The rules are quoted from official documents but a person has not reviewed all of them yet; the sidebar says so. Where the source states no rule, none is included.
 - The app's screens are English only; phone calls can be in Hindi.
-- Phone calls have not been placed from the desktop app yet: they are tested with a recorded transcript and a fake Bland client.
+- Phone calls have not been placed from the desktop app yet: they are tested with a recorded transcript and a fake client.
 - Database calls other than sign-in run on the UI thread; on a slow connection the window can pause briefly.
 - Not yet run against a live Supabase database: the SQL is tested on H2 in PostgreSQL mode.

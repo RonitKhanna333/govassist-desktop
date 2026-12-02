@@ -27,6 +27,8 @@ public final class CallView extends HBox {
 
     private final Label person = new Label();
     private final TextField phone = new TextField();
+    private final javafx.scene.control.PasswordField password = new javafx.scene.control.PasswordField();
+    private VBox passwordField;
     private final ToggleButton english = new ToggleButton("English");
     private final ToggleButton hindi = new ToggleButton("हिन्दी");
     private final Label questionsNote = new Label();
@@ -42,8 +44,8 @@ public final class CallView extends HBox {
     public CallView(boolean available) {
         Label title = new Label("Request a call");
         title.getStyleClass().add("panel-title");
-        Label intro = ClauseCard.wrapped("GovAssist calls this person and asks the questions they haven't answered yet. "
-                + "Their answers are saved here after the call. The call does not tell them whether they qualify.");
+        Label intro = ClauseCard.wrapped("GovAssist calls and asks the eligibility questions. The answers are saved "
+                + "for this person after the call. Calls go to the phone number of your GovAssist website account.");
         intro.getStyleClass().add("muted");
         person.getStyleClass().add("row-title");
         phone.setPromptText("10-digit mobile number");
@@ -62,10 +64,14 @@ public final class CallView extends HBox {
         status.setWrapText(true);
         status.getStyleClass().add("muted");
 
-        VBox form = new VBox(12, title, intro, field("Person", person), field("Phone number", phone),
+        password.setPromptText("Password of your GovAssist website account");
+        passwordField = field("GovAssist website password", password);
+        passwordField.managedProperty().bind(passwordField.visibleProperty());
+        VBox form = new VBox(12, title, intro, field("Person", person), field("Phone number", phone), passwordField,
                 field("Language", new HBox(0, english, hindi)), questionsNote, questionList, consent, call, status);
         if (!available) {
-            Label off = ClauseCard.wrapped("Calling is off: set BLAND_API_KEY (your Bland AI key) and restart the app.");
+            Label off = ClauseCard.wrapped("Calling is off: set GOVASSIST_API_URL (the GovAssist web API) or "
+                    + "BLAND_API_KEY and restart the app.");
             off.getStyleClass().add("auth-error");
             form.getChildren().add(1, off);
             form.getChildren().forEach(n -> { if (n != off && n != title) n.setDisable(true); });
@@ -110,6 +116,10 @@ public final class CallView extends HBox {
     }
 
     public TextField phone() { return phone; }
+    public javafx.scene.control.PasswordField password() { return password; }
+
+    /** The password field shows only while the website account is not signed in. */
+    public void setSignedIn(boolean signedIn) { passwordField.setVisible(!signedIn); }
     public Button callButton() { return call; }
     public Button refreshButton() { return refresh; }
     public CheckBox consent() { return consent; }

@@ -32,6 +32,7 @@ public final class CallController {
         reload();
         if (calls == null) return;   // no BLAND_API_KEY: the view explains how to turn calling on
 
+        view.setSignedIn(!calls.needsSignIn());
         view.callButton().setOnAction(e -> placeCall());
         view.refreshButton().setOnAction(e -> sync(true));
         Timeline poll = new Timeline(new KeyFrame(Duration.seconds(20), e -> {
@@ -54,11 +55,17 @@ public final class CallController {
             Dialogs.error(e.getMessage());
             return;
         }
-        if (!Dialogs.confirm("Place a real phone call to " + phone + " now?\n\nBland charges per minute to the "
-                + "account that owns BLAND_API_KEY.")) return;
+        if (!Dialogs.confirm("Place a real phone call to " + phone + " now?\n\nCalls are billed per minute to the "
+                + "Bland account behind the GovAssist website (or BLAND_API_KEY).")) return;
         String language = view.language();
+        String password = view.password().getText();
         view.setStatus("Placing the call…");
-        background(() -> calls.placeCall(p.id(), p.name(), phone, language), r -> {
+        background(() -> {
+            if (calls.needsSignIn()) calls.signIn(phone, password);
+            return calls.placeCall(p.id(), p.name(), phone, language);
+        }, r -> {
+            view.password().clear();
+            view.setSignedIn(true);
             view.consent().setSelected(false);
             view.setStatus("Calling " + phone + ". Answer your phone; this page updates when the call ends.");
             reload();
@@ -114,6 +121,7 @@ public final class CallController {
                     ? cause.getMessage()
                     : cause instanceof DataAccessException ? "Could not reach the database." : "Something went wrong.";
             view.setStatus(message);
+            view.setSignedIn(!calls.needsSignIn());   // a rejected password or ended session shows the field again
             reload();
         }));
     }

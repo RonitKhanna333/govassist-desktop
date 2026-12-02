@@ -122,6 +122,15 @@ class CallServiceTest {
         assertEquals(0, calls.sync(ramesh.id()), "a processed call is not processed again");
     }
 
+    @Test void answersTheWebsiteAlreadyReadAreSavedAfterValidation() {
+        calls.placeCall(ramesh.id(), "Ramesh", "9599773843", "hi");
+        voice.state = new VoiceClient.CallState(true, true, "completed", List.of(line("user", "हां")),
+                Map.of("age", "पैंतीस", "made_up", "x"), Map.of("age", 35.0, "made_up", true));
+        assertEquals(1, calls.sync(ramesh.id()));   // unknown attribute dropped, age kept
+        assertEquals(35.0, profiles.answers(ramesh.id()).get("age"));
+        assertEquals(Map.of("age", 35.0), calls.history(ramesh.id()).get(0).saved());
+    }
+
     @Test void anUnansweredCallSavesNothing() {
         calls.placeCall(ramesh.id(), "Ramesh", "9599773843", "en");
         voice.state = new VoiceClient.CallState(true, false, "no-answer", List.of());

@@ -68,10 +68,17 @@ public class App extends Application {
                 getHostServices()::showDocument, this::showSignIn).view());
     }
 
-    /** Calling is optional: without BLAND_API_KEY the Phone call page explains how to turn it on. */
+    /** The deployed GovAssist web API; its calling backend is used unless BLAND_API_KEY is set. */
+    private static final String WEB_API = "https://govassist-api-ronit-khannas-projects.vercel.app";
+
+    /** Calls go through the GovAssist web API (it holds the Bland key), or straight to Bland with BLAND_API_KEY. */
     private CallService calls(ProfileService profiles) {
         String key = System.getenv("BLAND_API_KEY");
-        if (key == null || key.isBlank()) return null;
+        if (key == null || key.isBlank()) {
+            String api = System.getenv().getOrDefault("GOVASSIST_API_URL", WEB_API);
+            if (api.isBlank()) return null;
+            return new CallService(new in.govassist.dao.WebCallClient(api), new CallDao(connections), profiles, schemes, 4);
+        }
         int minutes = 4;
         try {
             minutes = Math.max(1, Math.min(10, Integer.parseInt(System.getenv().getOrDefault("BLAND_MAX_MINUTES", "4"))));
