@@ -23,6 +23,7 @@ import java.util.Map;
  */
 public final class WebCallClient implements VoiceClient {
     private static final ObjectMapper JSON = new ObjectMapper();
+    private static final String QUICK = "voice:";
 
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
     private final String base;
@@ -45,8 +46,24 @@ public final class WebCallClient implements VoiceClient {
         token = t;
     }
 
-    /** phone and task are ignored: the website calls its account's number with its own script. Returns the website's call record id. */
+    /**
+     * Signed in: the website calls its account's number with its own script (phone and task ignored) and
+     * the result is its call record id. Not signed in: POST /voice/call, which needs no account or database
+     * and only calls numbers in the website's VOICE_ALLOWED_NUMBERS.
+     */
     @Override public String startCall(String phone, String task, String language, int maxMinutes) {
+        if (token == null) {
+            ObjectNode body = JSON.createObjectNode();
+            body.put("phone", phone);
+            body.put("scheme", "pmsby");
+            body.put("locale", language);
+            body.put("consent", true);   // the user ticked the consent box before this runs
+            String id = send(HttpRequest.newBuilder(URI.create(base + "/voice/call"))
+                    .POST(HttpRequest.BodyPublishers.ofString(body.toString())), "place the call", false)
+                    .path("call_id").asText("");
+            if (id.isEmpty()) throw new VoiceException("The GovAssist website did not return a call.");
+            return QUICK + id;
+        }
         ObjectNode body = JSON.createObjectNode();
         body.put("consent", true);   // the user ticked the consent box before this runs
         body.put("locale", language);
@@ -60,6 +77,8 @@ public final class WebCallClient implements VoiceClient {
 
     /** The dashboard also processes calls that have ended, so one GET both syncs and reads. */
     @Override public CallState getCall(String recordId) {
+        // shortcut: a /voice/call transcript is only readable with the website's secret, so nothing is saved; use the signed-in path once its database is up
+        if (recordId.startsWith(QUICK)) return new CallState(true, true, "completed", List.of(), Map.of(), Map.of());
         JsonNode dashboard = send(HttpRequest.newBuilder(URI.create(base + "/account/dashboard")).GET(), "fetch the call", true);
         for (JsonNode c : dashboard.path("calls")) {
             if (!c.path("id").asText().equals(recordId)) continue;

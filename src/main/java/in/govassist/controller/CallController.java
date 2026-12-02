@@ -61,11 +61,11 @@ public final class CallController {
         String password = view.password().getText();
         view.setStatus("Placing the call…");
         background(() -> {
-            if (calls.needsSignIn()) calls.signIn(phone, password);
+            if (calls.needsSignIn() && !password.isEmpty()) calls.signIn(phone, password);   // empty: account-free call
             return calls.placeCall(p.id(), p.name(), phone, language);
         }, r -> {
             view.password().clear();
-            view.setSignedIn(true);
+            view.setSignedIn(!calls.needsSignIn());
             view.consent().setSelected(false);
             view.setStatus("Calling " + phone + ". Answer your phone; this page updates when the call ends.");
             reload();

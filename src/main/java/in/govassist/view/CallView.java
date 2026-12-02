@@ -64,7 +64,7 @@ public final class CallView extends HBox {
         status.setWrapText(true);
         status.getStyleClass().add("muted");
 
-        password.setPromptText("Password of your GovAssist website account");
+        password.setPromptText("Leave empty to call without signing in");
         passwordField = field("GovAssist website password", password);
         passwordField.managedProperty().bind(passwordField.visibleProperty());
         VBox form = new VBox(12, title, intro, field("Person", person), field("Phone number", phone), passwordField,
